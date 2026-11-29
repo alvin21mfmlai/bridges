@@ -659,6 +659,40 @@ npx serve public        # or: python -m http.server -d public 8080
 Import the repo and leave Root Directory as the repo root. `vercel.json` serves `public/`
 with no build step. Every push to `main` redeploys.
 
+### Private access with a team password (30 Nov)
+
+Vercel's own Password Protection isn't available on the Hobby plan, so `middleware.js` (Vercel
+Routing Middleware, available on all plans) runs before every request: the page, the scripts and
+every data file. A visitor who isn't signed in gets a small Bentley-styled page asking for the team
+password (one shared password, no username). The right password sets a signed cookie (HttpOnly,
+Secure), and that browser stays signed in for 7 days (`DAYS` at the top of `middleware.js`).
+`/logout` signs a browser out. `package.json` only marks `middleware.js` as an ES module
+(`"type": "module"`). There is nothing to install and no build step.
+
+1. In Vercel, open the project, then **Settings > Environment Variables**, and add:
+   - Key: `SITE_PASSWORD`
+   - Value: the team password (a long one, such as four random words)
+   - Environments: Production and Preview
+2. Push `middleware.js`, `package.json` and `vercel.json`. Vercel redeploys. If the variable was
+   added after the last deployment, open **Deployments**, then the latest one's **⋯ > Redeploy**.
+3. Open the site in a private (incognito) window. The sign-in page shows. A wrong password says
+   "That password isn't right", and the right one opens the view that was asked for (the part
+   after `#` is kept).
+4. To change the password, edit `SITE_PASSWORD` and redeploy. Everyone is signed out and needs the
+   new password.
+
+The cookie holds its expiry time and a signature made with the password, so it can't be forged.
+A wrong password takes 0.6 s to answer, which slows down guessing. If `SITE_PASSWORD` is missing,
+the site stays locked for everyone ("password isn't set up yet"), it never opens up. The gate
+covers every URL of the project, including preview deployments. Local runs (`python -m
+http.server`) don't use it. The data files are sent with `Cache-Control: private, max-age=3600`,
+so only the visitor's own browser keeps a copy.
+
+The GitHub repo is public, so the code and data files can still be read there. To hide them too,
+make the repo private (GitHub **Settings > General > Danger Zone > Change repository
+visibility**). The Hobby plan deploys private repos from a personal GitHub account, as long as
+the commits are made under your own account.
+
 ## Data notes (current release)
 
 - 49 jurisdictions: 46 states, DC, Puerto Rico and Guam. There is no data for Georgia,

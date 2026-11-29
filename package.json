@@ -1,0 +1,6 @@
+{
+  "name": "bridge-deterioration-modeling",
+  "private": true,
+  "type": "module",
+  "description": "Static prototype. This file only tells Vercel that middleware.js is an ES module. There is nothing to install."
+}
