@@ -531,8 +531,8 @@ little higher than any single year's count in Bridge Health (Bridge Level). Minn
   2017, 76.3% in 2018 to 2020, 52.8% in 2021, 37.4% in 2022 to 2024, 40.3% in 2025, then 39.1%,
   38.0%, 36.9%, 35.8% and 34.7% in 2035 to 2075. **Larger chart and each year's value (Alvin, 26
   Nov):** the box is 340 px wide and the chart 318 × 140 px, with larger text. The hover box can't
-  be pointed at (it closes when the pointer leaves the dot), so it says "Click the dot to read
-  each year's score." In the box that stays open (a click on the dot, or Find a bridge), pointing
+  be pointed at (it closes when the pointer leaves the dot), so it says "Click the dot to keep this
+  box open & read each year's score." In the box that stays open (a click on the dot, or Find a bridge), pointing
   at the chart, or tapping it on a phone, shows that year's score at the top of the chart ("2021:
   52.8%", "2045 forecast: 38.0%", "2017: no data") with a guide line and a ring on the dot
   (`wireCharts()`). Under it, "Each year's score in a table" opens a table of every year of the
@@ -540,7 +540,14 @@ little higher than any single year's count in Bridge Health (Bridge Level). Minn
   element type level on a desktop map, so when it doesn't fit above the dot it goes beside it,
   moved up or down to stay inside the map (`placeTip()`). On a tablet's 420 px map the hover chart
   is shorter (about 400 px for the box), and on a phone the pinned box scrolls and keeps a full
-  height chart. Below the chart, the total quantity of the bridge's elements in each unit: "Total sq ft",
+  height chart. **Fitting and scrolling (30 Nov):** the hover box can't scroll, so `placeTip()`
+  keeps it inside the part of the map in view (below the sticky header and above the bottom of the
+  window, `viewBand()`). If it is taller than that space it is drawn again with a shorter chart
+  (`tipShrink`, chart at least 70 px), and if it still doesn't fit, its top (the bridge's name and
+  score) shows. The pinned box never grows past the map height less 56 px, even after the table
+  opens, and scrolls up-down and left-right when its content doesn't fit. Its grey scrollbars
+  always show (Windows can hide thin ones until the pointer is over them), the mouse wheel scrolls
+  the box without zooming the map, and opening the table moves it to the top of the box. Below the chart, the total quantity of the bridge's elements in each unit: "Total sq ft",
   "Total ft" and "Total units (each)", 0 when it has none in that unit. These are the elements
   counted in the health score in that data year (the Q_u totals in `health.json`, looked up per
   bridge and year through the run index `R` in `loadHealth()`). Minnesota bridge L5920 in 2025:

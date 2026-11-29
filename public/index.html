@@ -514,6 +514,15 @@ footer a{color:var(--text-muted)}
 .bm-sugg button:hover{border-color:var(--accent);color:var(--accent)}
 .bm-pop .leaflet-popup-content{margin:10px 12px;font-size:12.5px;line-height:1.45;min-width:220px}
 .bm-pop .leaflet-popup-content b{font-size:13px}
+/* the clicked box scrolls up-down and left-right when its content doesn't fit, with scrollbars that
+   always show (Windows can hide thin ones until the pointer is over them) */
+.bm-pop .leaflet-popup-content{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.bm-pop .leaflet-popup-content::-webkit-scrollbar{width:10px;height:10px}
+.bm-pop .leaflet-popup-content::-webkit-scrollbar-track{background:#eef1f4;border-radius:5px}
+.bm-pop .leaflet-popup-content::-webkit-scrollbar-thumb{background:#a3adb8;border-radius:5px;border:2px solid #eef1f4}
+.bm-pop .leaflet-popup-content::-webkit-scrollbar-thumb:hover{background:#6b7785}
+.bm-pop .leaflet-popup-content::-webkit-scrollbar-corner{background:transparent}
+@supports not selector(::-webkit-scrollbar){.bm-pop .leaflet-popup-content{scrollbar-width:thin;scrollbar-color:#a3adb8 #eef1f4}}
 .bm-side select.bm-age{width:100%}
 .bm-dot-other{width:9px;height:9px;background:#8a52c9}
 .info-i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;flex:none;border:1px solid var(--border);border-radius:50%;background:var(--bg);color:var(--text-muted);font:italic 700 11px/1 Georgia,serif;cursor:help;vertical-align:middle}

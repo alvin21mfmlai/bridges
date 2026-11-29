@@ -197,7 +197,7 @@
     g += `</svg>`;
     const miss = vals.map((v, k) => (v == null ? s + k : null)).filter((v) => v != null);
     const note = !miss.length ? "" : miss.length <= 3 ? `No data in ${miss.join(", ").replace(/, (\d+)$/, " and $1")}` : `Data for ${pts.length} of the ${n + 1} years`;
-    const hint = o.live ? "Point at the chart to read each year's score." : o.hint ? "Click the dot to read each year's score." : "";
+    const hint = o.live ? "Point at the chart to read each year's score." : o.hint ? "Click the dot to keep this box open & read each year's score." : "";
     // pinned box: every score in a table, the period on the left and the forecast on the right
     let tbl = "";
     if (o.live) {
@@ -251,6 +251,8 @@
     let health = null;
     // the bridges' own forecasts for the hover box: { key, state, fn(row) } from opts.forecast
     let fcast = null, openTip = null, pinned = null;
+    // pixels taken off the hover box's chart so the whole box fits the part of the map in view
+    let tipShrink = 0;
     // colour choice kept per level: element type level starts on Condition, bridge level on BHI
     const ui = { colour: "cond", colourBy: { element: "cond", bridge: "bhi" }, others: false, age: "all", hide: new Set() };
     const isBridge = () => cur.level === "bridge";
@@ -402,7 +404,8 @@
       // 420 px map, where the hover box would not fit otherwise.
       const sz = map ? map.getSize() : { x: 900, y: 520 }, big = sz.y >= 480;
       // The pinned box scrolls on a small map, so its chart keeps a good height there too.
-      return histChart(vals, cur.s, cur.e, latest, fc, { W: Math.max(220, Math.min(318, sz.x - 64)), Hbase: big ? 132 : pin ? 120 : 70, live: !!pin, hint: !pin && big });
+      const Hb = pin ? (big ? 132 : 120) : Math.max(70, (big ? 132 : 70) - tipShrink);
+      return histChart(vals, cur.s, cur.e, latest, fc, { W: Math.max(220, Math.min(318, sz.x - 64)), Hbase: Hb, live: !!pin, hint: !pin && big });
     }
     const fcKeyOf = () => `${cur.st}|${cur.s}|${cur.e}`;
     // asks once per state and period for the forecast. When it arrives, an open hover box or pinned
@@ -419,18 +422,34 @@
       if (openTip && openTip.t.isOpen()) { openTip.t.update(); placeTip(openTip.m, openTip.t); }
       if (pinned && map && map._popup && map._popup.isOpen()) { map._popup.setContent(tipHtml(pinned, true)); wireCharts(map._popup.getElement()); }
     }
+    // the part of the map in view: below the page's sticky header and above the bottom of the
+    // window. The hover box can't scroll (it closes when the pointer leaves the dot), so it must fit
+    // there. A map mostly out of view uses the whole map.
+    function viewBand(sz) {
+      const r = map.getContainer().getBoundingClientRect(), hd = root.document.querySelector("header.top");
+      const hb = hd && /sticky|fixed/.test(root.getComputedStyle(hd).position) ? hd.getBoundingClientRect().bottom : 0;
+      const top = Math.max(0, hb - r.top), bot = Math.min(sz.y, root.innerHeight - r.top);
+      return bot - top >= 160 ? { top, bot } : { top: 0, bot: sz.y };
+    }
     // the hover box goes above the dot as before when it fits. Otherwise (the bridge level box is
-    // about 420 px tall) it goes beside the dot, moved up or down to stay inside the map, since the
-    // map clips anything outside its frame.
+    // about 470 px tall) it goes beside the dot, moved up or down to stay inside the map in view,
+    // since the map clips anything outside its frame. A box taller than the space in view is drawn
+    // again with a shorter chart, and if it still doesn't fit its top (the bridge's name) shows.
     function placeTip(m, t) {
-      const box = t.getElement(); if (!box || !map) return;
+      let box = t.getElement(); if (!box || !map) return;
       box.classList.remove("bm-tip-free");
-      const h = box.offsetHeight, w = box.offsetWidth, sz = map.getSize(), pt = map.latLngToContainerPoint(m.getLatLng()), g = 12, pad = 4;
-      if (pt.y - h - g >= pad && pt.x - w / 2 >= pad && pt.x + w / 2 <= sz.x - pad) return;
+      const sz = map.getSize(), pt = map.latLngToContainerPoint(m.getLatLng()), g = 12, pad = 4, band = viewBand(sz);
+      const T = band.top + pad, Bt = band.bot - pad;
+      if (box.offsetHeight > Bt - T && !tipShrink && box.querySelector(".bm-hist svg")) {
+        tipShrink = box.offsetHeight - (Bt - T); t.update(); box = t.getElement(); box.classList.remove("bm-tip-free");
+      }
+      const h = box.offsetHeight, w = box.offsetWidth;
+      if (pt.y - h - g >= T && pt.x - w / 2 >= pad && pt.x + w / 2 <= sz.x - pad) return;
       const right = pt.x + g + w <= sz.x - pad, left = pt.x - g - w >= pad;
+      const fitY = (y) => (h > Bt - T ? T : Math.min(Math.max(T, y), Bt - h));
       let x, y;
-      if (right || left) { x = right ? pt.x + g : pt.x - g - w; y = Math.min(Math.max(pad, pt.y - h / 2), sz.y - h - pad); }
-      else { x = Math.min(Math.max(pad, pt.x - w / 2), sz.x - w - pad); y = pt.y + g + h <= sz.y - pad ? pt.y + g : Math.max(pad, pt.y - g - h); }
+      if (right || left) { x = right ? pt.x + g : pt.x - g - w; y = fitY(pt.y - h / 2); }
+      else { x = Math.min(Math.max(pad, pt.x - w / 2), sz.x - w - pad); y = fitY(pt.y + g + h <= Bt ? pt.y + g : pt.y - g - h); }
       box.classList.add("bm-tip-free");
       root.L.DomUtil.setPosition(box, map.containerPointToLayerPoint([Math.round(x), Math.round(y)]));
     }
@@ -450,7 +469,7 @@
         const m = root.L.circleMarker([p.lat, p.lon], { renderer, radius: r, weight: w, color: "#ffffff", opacity: 0.9, fillColor: colourOf(p), fillOpacity: 0.92 });
         m.bindTooltip(() => tipHtml(p), { direction: "top", offset: [0, -4], className: "bm-tip", sticky: false });
         m.on("tooltipopen", (ev) => { openTip = { m, t: ev.tooltip }; placeTip(m, ev.tooltip); });
-        m.on("tooltipclose", () => { if (openTip && openTip.m === m) openTip = null; });
+        m.on("tooltipclose", () => { if (openTip && openTip.m === m) { openTip = null; tipShrink = 0; } });
         m.on("click", () => { m.closeTooltip(); pinPoint(p, false); findOut(""); });
         return m;
       })).addTo(map);
@@ -478,7 +497,20 @@
     function pinAt(ll, html) {
       clearPin();
       // on a small map the popup scrolls instead of running past the top of the map
-      map.openPopup(root.L.popup({ className: "bm-pop", offset: [0, -6], maxWidth: Math.min(370, map.getSize().x - 24), maxHeight: Math.max(200, map.getSize().y - 56), autoPanPadding: [24, 24] }).setLatLng(ll).setContent(html));
+      const maxH = Math.max(200, map.getSize().y - 56);
+      map.openPopup(root.L.popup({ className: "bm-pop", offset: [0, -6], maxWidth: Math.min(370, map.getSize().x - 24), maxHeight: maxH, autoPanPadding: [24, 24] }).setLatLng(ll).setContent(html));
+      // the box never grows past maxH, even after the table opens, and scrolls (up-down and
+      // left-right) whenever its content doesn't fit. Opening the table moves it to the top of the box.
+      const pop = map._popup, c = pop && pop.getElement() && pop.getElement().querySelector(".leaflet-popup-content");
+      if (c) {
+        c.style.maxHeight = `${maxH}px`;
+        c.addEventListener("toggle", (ev) => {
+          if (!ev.target.classList || !ev.target.classList.contains("bmh-tbl") || map._popup !== pop) return;
+          // re-measure and re-pan without redrawing the content (update() would close the table again)
+          if (pop._updateLayout) { pop._updateLayout(); pop._updatePosition(); if (pop._adjustPan) pop._adjustPan(); }
+          if (ev.target.open) c.scrollTop += ev.target.getBoundingClientRect().top - c.getBoundingClientRect().top - 4;
+        }, true);
+      }
       pinRing = root.L.circleMarker(ll, { renderer, radius: 9, weight: 2.5, color: "#1b2733", fill: false, interactive: false }).addTo(map);
     }
     function pinPoint(p, zoom) {
