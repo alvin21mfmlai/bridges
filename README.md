@@ -1,8 +1,35 @@
-# Bridge Deterioration Model
+# Bridge Deterioration Modeling
 
 A static website for exploring bridge element condition-state profiles by bridge age. It
 uses National Bridge Inventory (NBI) element data, prepared into small JSON files. There
 is no database, no server code and no build step, so it runs on the Vercel Hobby plan.
+
+**Names and plain wording (Zheng's suggestions, 29 Nov).** The site is now "Bridge Deterioration
+Modeling" (title, header, H1, footer). The two analysis levels are "Element deterioration
+analytics" and "Bridge analytics". The tabs are "Data Insights" and "Deterioration Analytics" at
+element type level, and "Bridge Health" at bridge level, with the section kickers to match. Visible
+text avoids method terms: "observed" became "actual", "fitted"/"model" became "predicted" or
+"predicted curve", RMSE became "Prediction gap" (percentage points), and the CS1 summary tiles are
+"Median time in CS1", "Still in CS1 at age 50", "10% has left CS1 by" and "Leaving CS1 at age 50".
+The forecast's lower chart is "Check against past years". The two method names, CS1 Deterioration
+Modeling and CS Transition Modeling, and the statistical terms (median, 5th percentile,
+interquartile range) are kept. "Modeling" is spelt the US way throughout (Alvin, 29 Nov), including
+the method names and the CSV downloads `…_cs1_deterioration_modeling.csv` and
+`…_cs_transition_modeling.csv`.
+
+**Value statements (Alvin, 26 Nov, made more vivid on 28 Nov).** Every feature opens with its
+question, then a "Value" banner of 15–20 words that starts "To assist bridge engineers …" with the
+payoff in bold (class `feat-value`: target icon, a VALUE pill and the text, in the tab colour). The
+bridge map has one per analysis level (`.bm-value`, with `bm-elonly` / `bm-bronly`). They are not
+counted in the 20–30 word descriptions.
+
+**Look and wording (28 Nov).** The descriptions sit under a "How to read" label as short lines in
+Alvin's voice (brief, "&" for "and", details in brackets), each with a small marker in the tab
+colour. Key findings are tiles in two columns with their numbers picked out in the tab colour
+(`kfNumbers()` in `setFindings()`, which leaves years and names such as CS3 or L5920 alone). The
+facts under each feature title are chips, titles are larger, and the summary tiles of the two
+Deterioration Analytics features carry a coloured top edge and value. On a phone the Value
+banner's text sits under its icon and pill, at full width.
 
 ## The four steps
 
@@ -18,22 +45,22 @@ is no database, no server code and no build step, so it runs on the Vercel Hobby
    many bridges have records in each year.
    **Switching state starts afresh.** Picking a state on the map, a button or the list
    resets the period to the latest 5 years, clears the analysis level, the element type, the
-   element search and the category filter, and returns the z-axis to Non-normalized and the analysis to Basic
+   element search and the category filter, and returns the z-axis to Non-normalized and the analysis to Data
    Insights (`resetFilters()` in `index.html`). Links that name a period and element, such
    as `/#/TX/2016-2025/107`, still open exactly that.
 3. **Analysis level.** Two cards (`.lvl`, `selectLevel()` in `index.html`):
-   - **Element type analytics** opens the element type list below the cards: every element
+   - **Element deterioration analytics** opens the element type list below the cards: every element
      type with records in that state and period, grouped by category, with a search box and
      the number of bridges.
-   - **Bridge level analytics** needs nothing more. No element type is selected at this level:
+   - **Bridge analytics** needs nothing more. No element type is selected at this level:
      the health scores use every element type on every bridge (choosing it clears any element
      type picked before).
 4. **Analysis.** Both levels open with the bridge locations map (see below). Then:
-   - at element type level, three tabs: Basic Insights, Basic Analytics and Advanced Analytics
-   - at bridge level, Basic Analytics (Bridge Level) as the only view
+   - at element type level, three tabs: Data Insights, Deterioration Analytics and Advanced Analytics
+   - at bridge level, Bridge Health (Bridge Level) as the only view
 
    The views in detail:
-   - **Basic Insights (Element Type Level):** four 3D bar charts (CS1 Good, CS2 Fair, CS3 Poor, CS4 Severe).
+   - **Data Insights (Element Type Level):** four 3D bar charts (CS1 Good, CS2 Fair, CS3 Poor, CS4 Severe).
      The floor axes are bridge age (5-year bands, 1–100) and CS% (5% bands). The z-axis
      (deck area) can be **non-normalized** (sq ft) or **normalized** (%), either by all
      deck area in the profile (each chart adds up to 100%) or by each age band (each age
@@ -54,7 +81,7 @@ is no database, no server code and no build step, so it runs on the Vercel Hobby
      - *Bridge age*: all ages, or one 5-year age band.
      - Hover for exact counts and deck area; Download CSV gives the table for the current
        age filter. Picking a new state resets these controls.
-   - **Basic Analytics (Element Type Level):**
+   - **Deterioration Analytics (Element Type Level):**
      1. **CS1 → CS2: time in the best condition state (Weibull)** (`public/weibull.js`).
         For each 5-year age band, the observed share of the element quantity still in CS1
         (sum of CS1 quantity ÷ sum of total quantity over the band's bridges), plotted at the
@@ -80,7 +107,7 @@ is no database, no server code and no build step, so it runs on the Vercel Hobby
         chart of predicted against observed shares by age, a "How this is calculated" list,
         a table by age band and a CSV.
      3. CS quantity propagation: still to come.
-   - **Basic Analytics (Bridge Level):** health scores for whole bridges, from
+   - **Bridge Health (Bridge Level):** health scores for whole bridges, from
      `data/<ST>/health.json.gz` (loaded when bridge level is first opened).
      1. **Health score by data year.** Each bridge gets a score from 0% to 100%: element score
         = 100 × (CS1 + 0.67 CS2 + 0.33 CS3) ÷ total quantity, and the bridge score is
@@ -99,8 +126,8 @@ is no database, no server code and no build step, so it runs on the Vercel Hobby
      2. **Health score forecast.** Where the scores are heading over the next 10 years if no
         repairs are made. Every element on the bridges with a score in the period's last data
         year starts from its condition in that year and ages one year at a time with
-        Prediction Methods #1 and #2, fitted to the state's data for the selected period as in
-        Basic Analytics (Element type level). The chart continues section 1's average and
+        CS1 Deterioration Modeling and CS Transition Modeling, fitted to the state's data for the selected period as in
+        Deterioration Analytics (Element Type Level). The chart continues section 1's average and
         interquartile range as a dashed forecast in a shaded zone, with a hover box per year.
         A bridge picked with **Find a bridge** in section 1 gets its own forecast line and a
         line of text. A **back-check** starts the same forecast at the period's first year
@@ -114,7 +141,7 @@ is no database, no server code and no build step, so it runs on the Vercel Hobby
         `public/index.html`, modelled by `public/forecast.js` (see "Health score forecast"
         below).
      3. **Average health by age.** One bar per 5-year age band (1–5 … 96–100 years, the same
-        bands as Basic Insights): the average health score of the bridges with a score in the
+        bands as Data Insights): the average health score of the bridges with a score in the
         period's last data year, at their age in that year (that year − year built, from
         `health.json`). A line on each bar spans the interquartile range, and a dashed line
         marks the average of all these bridges. Bridges older than 100 years, built in that
@@ -127,7 +154,7 @@ is no database, no server code and no build step, so it runs on the Vercel Hobby
         value shown, on a multiple of the grid step, so small differences stay visible.
      4. **Health by age (3D).** The same bridges, counted by age band and 5-point score band
         (0% to below 5% … 90% to below 95%, then 95% to 100%, closed at the bottom like the map's
-        bands), drawn with `profile3d.js` like Basic Insights. Bar height is the number of
+        bands), drawn with `profile3d.js` like Data Insights. Bar height is the number of
         bridges, or each bar's share of its age band ("Share of each age band (%)"). Drag to
         rotate, hover a bar for its counts and to highlight its age band, Reset view. Key
         findings: the shares at 95% or more and below 70%, the age band where scores below 70%
@@ -144,10 +171,10 @@ is no database, no server code and no build step, so it runs on the Vercel Hobby
 
 Selections are kept in the URL (`writeHash()` and `route()` in `index.html`):
 - `/#/TX/2016-2025`: state and period, no analysis level yet
-- `/#/TX/2016-2025/element`: element type analytics, no element type yet
+- `/#/TX/2016-2025/element`: element deterioration analytics, no element type yet
 - `/#/TX/2016-2025/107`: element type 107, with an optional fourth part for the tab, such as
   `/#/TX/2016-2025/107/analytics`
-- `/#/TX/2016-2025/bridge`: bridge level analytics
+- `/#/TX/2016-2025/bridge`: bridge analytics
 
 Older links of the form `/#/TX/2016-2025/107/bridge` open bridge level.
 
@@ -181,7 +208,7 @@ For each state × element type × period:
 ```
 public/
   index.html            the site (HTML, CSS and app script)
-  profile3d.js          3D bar chart renderer (SVG, drag to rotate), for Basic Insights and the
+  profile3d.js          3D bar chart renderer (SVG, drag to rotate), for Data Insights and the
                         bridge level "Health by age (3D)"
   csdist.js             condition-state range histograms and "more than x%" curves (SVG)
   weibull.js            CS1 → CS2 Weibull fit and chart (also runs in Node for testing)
@@ -205,9 +232,9 @@ public/
                         NBI inventory and in the element data (see "Bridge positions" below)
     <ST>/loc/<EN>.json.gz  the bridges with that element and their record for every data year,
                         for the bridge map (see "Bridge locations map" below)
-    <ST>/health.json.gz every bridge's health score for each data year, for Basic Analytics
+    <ST>/health.json.gz every bridge's health score for each data year, for Bridge Health
                         (Bridge Level) (see "Health scores" below)
-    <ST>/fit.json.gz    the inputs of Prediction Methods #1 and #2 for every element type (each
+    <ST>/fit.json.gz    the inputs of CS1 Deterioration Modeling and CS Transition Modeling for every element type (each
                         element file's CS quantities by age band) and its unit, for the health
                         score forecast (Texas about 81 KB, all states about 2.4 MB)
 scripts/
@@ -360,16 +387,16 @@ L5920 27.2%.
 
 ## Health score forecast (`forecast.js`, `<ST>/fit.json.gz`)
 
-Section 2 of Basic Analytics (Bridge Level). It answers: if no repairs, rehabilitation or
+Section 2 of Bridge Health (Bridge Level). It answers: if no repairs, rehabilitation or
 replacement are made, where are this state's health scores heading over the next 10 years?
 
-**Models.** For every element type of the state, `FC.fitElement()` fits Prediction Method #1
-(time in CS1) and Prediction Method #2 (CS2 → CS3 → CS4) with exactly the same inputs as Basic
-Analytics (Element type level): the element quantity in CS1 to CS4 per 5-year age band, for the
+**Models.** For every element type of the state, `FC.fitElement()` fits CS1 Deterioration Modeling
+(time in CS1) and CS Transition Modeling (CS2 → CS3 → CS4) with exactly the same inputs as Deterioration
+Analytics (Element Type Level): the element quantity in CS1 to CS4 per 5-year age band, for the
 selected period. These come from `<ST>/fit.json.gz`, which holds just those lists for every
 element type, so one small file replaces loading every element file. An element type keeps its
 condition (no model) when the period has fewer than 20 bridges with it, fewer than 3 age bands,
-none of it has left CS1, or Prediction Method #2 cannot be fitted. Fitting takes about 1.4 s for
+none of it has left CS1, or CS Transition Modeling cannot be fitted. Fitting takes about 1.4 s for
 Texas and runs in short steps, so the page stays responsive. A progress line shows meanwhile.
 
 **Start.** The forecast covers every bridge with a health score in the period's last data year
@@ -381,9 +408,9 @@ unknown age keeps its condition.
 
 **Stepping.** Each year, the element ages by one year, in the same way as `propagate()` in
 `markov.js`:
-- CS1 → CS2 with chance p12(a) = 1 − S(a+1) ÷ S(a), from Prediction Method #1
+- CS1 → CS2 with chance p12(a) = 1 − S(a+1) ÷ S(a), from CS1 Deterioration Modeling
 - CS2 → CS3 with chance p23, and CS3 → CS4 with chance p34, of the element's 20-year age group,
-  from Prediction Method #2 (ages over 100 use the 81–100 group)
+  from CS Transition Modeling (ages over 100 use the 81–100 group)
 
 where a is the element's age in that year. Nothing moves back to a better state, so a forecast
 score never goes up.
@@ -394,7 +421,20 @@ keep CS shares in steps of 0.1% and quantities to 3 significant figures, so the 
 from them (F₀) is close to, but not exactly, the bridge's health score (Texas: 0.03 points apart
 on average, at most 0.13). The forecast therefore adds the predicted change to the exact score:
 forecast in year E + k = score in E + (F_k − F₀), rounded to 0.1 like the health scores. One
-forecast is kept per state and period (the last four), about 5 MB in memory for Texas.
+forecast is kept per state and period (the last four), about 7 MB in memory for Texas.
+
+**Longer horizons for each bridge (Alvin, 26 Nov).** Section 2 and the back-check use the years
+E … E + 10. The main forecast (`FC.start(h, E, true)`) also keeps 20, 30, 40 and 50 years, so the
+map's hover box can show each bridge's forecast at 10, 20, 30, 40 and 50 years. Its slots are
+listed in `F.H` ([0, 1, …, 10, 20, 30, 40, 50]), and `FC.bridge()` fills as many slots as the array it
+is given holds. Stepping 50 years instead of 10 adds about 0.2 s for Texas (the CS1 → CS2 chance
+by age is worked out once per element type), and section 2's numbers are unchanged. Minnesota
+L5920 (2016–2025, default costs): 40.3% in 2025, 39.1% in 2035, 38.0% in 2045, 36.9% in 2055,
+35.8% in 2065 and 34.7% in 2075. Across Minnesota's 13,706 bridges the average falls from 88.4%
+to 75.6% in 50 years with no repairs (median 80.5%). **`forecastFor(st, win)`** in `index.html`
+builds the forecast once per state and period and shares it between section 2 and the map, at
+either analysis level (at element type level it starts 1.5 s after the map draws, loading every
+element record file of the state: Texas 2.1 MB, Minnesota 1.2 MB).
 
 **Back-check.** The same forecast also starts at the period's first year (with any bridges),
 even when section 1 flags it as thin, so the start is never in doubt (Alvin, 25 Nov). It follows
@@ -462,7 +502,7 @@ selection made while the map is hidden is drawn when it is shown again.
 **Bridge level.** One dot per bridge with a health score in the period, at its latest score
 year in the period (`opts.bridgeScores` in `index.html`, from `health.json`, and
 `pickBridges()` in `bridgemap.js`). Every bridge with a score is kept, so the count can be a
-little higher than any single year's count in Basic Analytics (Bridge Level). Minnesota
+little higher than any single year's count in Bridge Health (Bridge Level). Minnesota
 2018–2025: 14,704 bridges, 261 of them without a recorded position.
 - **BHI** (Bridge Health Index, legend title "Bridge Health Index (BHI)"): 95% or more (green), 85% to below 95% (yellow), 70% to below 85% (orange)
   and below 70% (red), in the CS1 to CS4 colours, with counts. The bands are finer at the top
@@ -474,7 +514,33 @@ little higher than any single year's count in Basic Analytics (Bridge Level). Mi
   show only when they hold bridges: "Over 100 years" and "Year built unknown".
 - **Hover box:** structure number, built year, age, latitude and longitude, then the bridge
   health score with the number of element types and the data year, and a bar in the band
-  colour. Below that, the total quantity of the bridge's elements in each unit: "Total sq ft",
+  colour. Then a small chart, **Bridge health score by year** (Alvin, 26 Nov), the same at both
+  analysis levels: the bridge's health score in every year of the period chosen in step 2, one
+  filled dot per year with data in its BHI band colour, then, past a break on the axis, its
+  **forecast at 10, 20, 30, 40 and 50 years** with no repairs (dashed line, open dots, in a lightly
+  shaded zone headed "Forecast, no repairs"). The period's years sit one step apart and so do the
+  five forecast points, so a step in the forecast zone is 10 years. The background is shaded in
+  the four band colours, and the first score, the last score and the 50-year forecast are written
+  next to their dots. A missing year breaks the line and is named under the chart ("No data in
+  2016 and 2017", or "Data for 6 of the 10 years" when more than three are missing). The scale
+  spans at least 10 points, so a steady bridge shows a flat line. Until the state's forecast is
+  ready the zone label reads "Forecast loading…", and an open box or pinned box redraws when it
+  arrives. A bridge without a score in the period's last year reads "No forecast: no 2025 data".
+  Scores and forecasts use the visitor's unit costs (`opts.health` → `hist`, `opts.forecast`,
+  `histChart()` / `chartFor()` in `bridgemap.js`). Minnesota L5920, 2016–2025: no data in 2016 and
+  2017, 76.3% in 2018 to 2020, 52.8% in 2021, 37.4% in 2022 to 2024, 40.3% in 2025, then 39.1%,
+  38.0%, 36.9%, 35.8% and 34.7% in 2035 to 2075. **Larger chart and each year's value (Alvin, 26
+  Nov):** the box is 340 px wide and the chart 318 × 140 px, with larger text. The hover box can't
+  be pointed at (it closes when the pointer leaves the dot), so it says "Click the dot to read
+  each year's score." In the box that stays open (a click on the dot, or Find a bridge), pointing
+  at the chart, or tapping it on a phone, shows that year's score at the top of the chart ("2021:
+  52.8%", "2045 forecast: 38.0%", "2017: no data") with a guide line and a ring on the dot
+  (`wireCharts()`). Under it, "Each year's score in a table" opens a table of every year of the
+  period and the five forecasts. The hover box is about 470 px tall at bridge level and 480 px at
+  element type level on a desktop map, so when it doesn't fit above the dot it goes beside it,
+  moved up or down to stay inside the map (`placeTip()`). On a tablet's 420 px map the hover chart
+  is shorter (about 400 px for the box), and on a phone the pinned box scrolls and keeps a full
+  height chart. Below the chart, the total quantity of the bridge's elements in each unit: "Total sq ft",
   "Total ft" and "Total units (each)", 0 when it has none in that unit. These are the elements
   counted in the health score in that data year (the Q_u totals in `health.json`, looked up per
   bridge and year through the run index `R` in `loadHealth()`). Minnesota bridge L5920 in 2025:
@@ -508,8 +574,11 @@ note "Weighted by quantity × unit cost over 7 element types on this bridge, 202
 Minnesota bridge L5920. Its wearing surface (510) and steel coating (515) are 100% CS4 and score
 0%, but carry only 2% and 4% of the weight. Its steel girders (107, 168 ft, 24.2%) carry 49%. The
 bridge scores come from
-`<ST>/health.json.gz`, loaded after the dots are drawn (shared with Basic Analytics (Bridge
-Level) through `healthFor()` in `index.html`, passed to the map as `opts.health`).
+`<ST>/health.json.gz`, loaded after the dots are drawn (shared with Bridge Health (Bridge
+Level) through `healthFor()` in `index.html`, passed to the map as `opts.health`). The four CS
+shares sit two per row (CS1 and CS2, then CS3 and CS4), and the box ends with the same **Bridge
+health score by year** chart as at bridge level, with the bridge's forecast to 50 years, the same
+readout and table in the box that stays open (26 Nov).
 
 ## Bridge positions (`<ST>/bridges.json.gz`)
 

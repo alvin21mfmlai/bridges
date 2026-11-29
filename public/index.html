@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bridge Deterioration Model | Bentley Systems</title>
+<title>Bridge Deterioration Modeling | Bentley Systems</title>
 <meta name="description" content="Condition-state profiles of bridge elements by bridge age, from National Bridge Inventory element data, by state, period and element type.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -129,9 +129,9 @@ select:hover{border-color:#6b6b6b}
 /* Basic Analytics: CS1 → CS2 Weibull */
 .wb-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:4px 0 16px}
 @media (max-width:900px){.wb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.wb-stat{border:1px solid var(--border-subtle);border-radius:var(--r);padding:12px 14px;background:#fff}
-.wb-stat .k{font-size:12.5px;color:var(--text-muted);margin:0 0 4px}
-.wb-stat .v{font-size:22px;font-weight:600;margin:0;line-height:1.2}
+.wb-stat{border:1px solid var(--tl,var(--border-subtle));border-top:3px solid var(--tc,var(--accent));border-radius:8px;padding:11px 14px 12px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.wb-stat .k{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);margin:0 0 4px}
+.wb-stat .v{font-size:24px;font-weight:700;margin:0;line-height:1.2;color:var(--tc,var(--text));font-variant-numeric:tabular-nums}
 .wb-stat .s{font-size:12px;color:var(--text-muted);margin:4px 0 0}
 .wb-box{width:100%;min-height:280px}
 /* Basic Analytics (Bridge Level): health score by data year */
@@ -442,21 +442,41 @@ footer a{color:var(--text-muted)}
 .feature{background:#fff;border:1px solid var(--tl);border-left:5px solid var(--tc);border-radius:10px;padding:0 20px 20px;margin:0 0 18px;box-shadow:0 1px 3px rgba(16,24,40,.06);scroll-margin-top:84px}
 .feature:last-child{margin-bottom:0}
 .feature > .pane-head{margin:0 -20px 16px;padding:14px 20px 12px;background:var(--tt);border-bottom:1px solid var(--tl);border-radius:0 9px 0 0}
-.feat-kicker{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--tc)}
-.feature .pane-title{margin-bottom:4px}
+.feat-kicker{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--tc)}
+.feature .pane-title{margin-bottom:8px;font-size:20px;font-weight:700;letter-spacing:-.005em}
+.feature > .pane-head{background:var(--tt);background:linear-gradient(100deg,var(--tt) 0%,color-mix(in srgb,var(--tt) 40%,#fff) 100%)}
+.feature .prof-facts{gap:6px;margin-bottom:2px}
+.feature .prof-facts > *{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;background:#fff;border:1px solid var(--tl);border-radius:999px;font-size:12.5px}
+.feature .prof-facts b{color:var(--tc);font-weight:700}
 /* each feature's general description: a highlighted intro box under the card header */
 .feat-intro{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;margin:0 0 16px;padding:14px 18px 14px 14px;
   background:var(--tt);background:color-mix(in srgb,var(--tc) 6%,#fff);border:1px solid var(--tl);border-left:4px solid var(--tc);border-radius:8px}
 .feat-intro .ico{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tc);color:#fff;margin-top:4px}
 .feat-intro p{margin:0 0 5px;font-size:18px;line-height:1.8;color:#28323c}
+.feat-intro .fi-how{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted)}
+.feat-intro p:not(.lead):not(.feat-value){position:relative;padding-left:22px;font-size:16.5px;line-height:1.65;margin:0 0 3px}
+.feat-intro p:not(.lead):not(.feat-value)::before{content:"";position:absolute;left:5px;top:.62em;width:7px;height:7px;border-radius:1.5px;background:var(--tc);transform:rotate(45deg)}
 .feat-intro p:last-child{margin-bottom:0}
-.feat-intro .lead{font-size:22px;font-weight:600;line-height:1.6;color:#14202c;margin-bottom:6px}
+.feat-intro .lead{font-size:22px;font-weight:700;line-height:1.5;color:#14202c;margin-bottom:10px;letter-spacing:-.005em}
 .feat-intro sup{line-height:0}
+/* Value statement under each feature's question (Alvin, 26 Nov): 15–20 words, "To assist bridge engineers …" */
+.feat-value{--vc:var(--tc,var(--accent));display:flex;align-items:flex-start;gap:10px;color:#14202c;font-size:17px;line-height:1.55;font-weight:500;
+  margin:2px 0 14px;padding:10px 16px 10px 12px;border:1px solid var(--tl,#cfdbe8);border-left:4px solid var(--vc);border-radius:8px;
+  background:#fff;background:linear-gradient(100deg,color-mix(in srgb,var(--vc) 16%,#fff) 0%,#fff 72%);box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.feat-value .fv-ico{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--vc);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--vc) 18%,transparent)}
+.fv-tag{flex:none;display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#fff;background:var(--vc)}
+.feat-value .fv-txt{padding-top:1px}
+.feat-value b{color:var(--vc);font-weight:700}
+.bm-value{--vc:var(--accent);margin:10px 0 0;font-size:15.5px;max-width:860px}
+.bm:not(.bm-bridge) .bm-bronly{display:none}
 @media (max-width:600px){.feat-intro{padding:12px;gap:10px}.feat-intro .lead{font-size:19px}.feat-intro p{font-size:16px;line-height:1.65}}
+@media (max-width:600px){.feat-intro{grid-template-columns:minmax(0,1fr)}.feat-intro > .ico{display:none}
+  .feat-value{flex-wrap:wrap;gap:8px;font-size:15.5px;padding:10px 12px}.feat-value .fv-txt{flex-basis:100%}.bm-value{font-size:15px}
+  .feat-intro p:not(.lead):not(.feat-value){font-size:15.5px}}
 /* bridge locations map (top of step 4) */
 .bm{border:1px solid var(--border-subtle);border-radius:var(--r);padding:16px 18px 18px;margin:0 0 20px;background:var(--bg)}
 .bm-head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
-.bm-head h3{margin:0;font-size:17px}
+.bm-head h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.005em}
 .bm-sub{margin:3px 0 0;color:var(--text-muted);font-size:14px}
 .bm-tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;color:var(--text-muted)}
 .bm-seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
@@ -503,20 +523,28 @@ footer a{color:var(--text-muted)}
 .change-row{margin-top:4px}
 .change-row .linkbtn{font-size:inherit}
 .tabs-lbl{margin:22px 0 8px;font-size:15px;font-weight:600}
-.findings{margin:14px 0 18px;padding:12px 16px 12px 18px;border:1px solid var(--border-subtle);border-left:3px solid var(--tc, var(--accent));border-radius:var(--r);background:#fff}
-.findings h4{margin:0 0 6px;font-size:15px}
-.findings h4 small{font-weight:400;color:var(--text-muted);margin-left:6px;font-size:13px}
-.findings ul{margin:0;padding-left:18px}
-.findings li{margin:4px 0;font-size:15.5px;line-height:1.55}
+.findings{--fc:var(--tc,var(--accent));margin:14px 0 18px;padding:12px 14px 14px;border:1px solid var(--tl,var(--border-subtle));border-top:3px solid var(--fc);border-radius:10px;
+  background:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 7%,#fff),#fff 70%)}
+.findings h4{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px;font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--fc)}
+.findings h4 .kf-ico{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--fc);color:#fff}
+.findings h4 small{font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-muted);margin-left:2px;font-size:13px}
+.findings ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:720px){.findings ul{grid-template-columns:minmax(0,1fr)}}
+.findings li{position:relative;margin:0;padding:9px 12px 9px 34px;font-size:15.5px;line-height:1.5;background:#fff;border:1px solid var(--tl,var(--border-subtle));border-radius:8px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.findings li::before{content:"";position:absolute;left:12px;top:15px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--fc)}
+.findings .kf-n{font-weight:700;color:var(--fc);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:600px){.findings li{font-size:14.5px}}
 .bm-hint{font-size:13px;color:var(--text-muted);margin:12px 0 0;line-height:1.5}
 .bm-tilenote{font-size:13px;color:var(--text-muted);margin:8px 0 0}
-.bm-tip{font-size:12.5px;line-height:1.45;padding:8px 10px;max-width:250px;white-space:normal}
+.bm-tip{font-size:12.5px;line-height:1.45;padding:8px 10px;max-width:340px;white-space:normal}
 .bm-tip b{font-size:13px}
-.bm-bar{display:flex;height:8px;border-radius:2px;overflow:hidden;margin:7px 0 5px;width:220px}
+.bm-tip.bm-tip-free{margin:0 !important}
+.bm-tip.bm-tip-free::before{display:none}
+.bm-bar{display:flex;height:8px;border-radius:2px;overflow:hidden;margin:7px 0 5px;width:100%;max-width:318px;min-width:220px}
 .bm-kv{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin-top:4px;font-variant-numeric:tabular-nums}
 .bm-kv .k{color:var(--text-muted)}
-.bm-cs{grid-template-columns:auto auto;justify-content:start;margin-top:0}
+.bm-cs{grid-template-columns:auto auto auto auto;justify-content:start;margin-top:0}
+.bm-cs .k:nth-child(4n+3){margin-left:14px} /* CS1 CS2 on one row, CS3 CS4 on the next */
 .bm-cs .k i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}
 .bm-bar i{display:block;height:100%}
 /* the two scores in the hover box: value on the row, a short grey line under it saying what it covers */
@@ -524,6 +552,33 @@ footer a{color:var(--text-muted)}
 .bm-score .k{color:var(--text)}
 .bm-score .v{font-weight:700}
 .bm-score .n{grid-column:1/-1;color:var(--text-muted);font-size:11.5px;line-height:1.3;margin:0 0 3px}
+/* BHI by data year in the bridge level hover box: band shading in the map's BHI colours */
+.bm-hist{margin-top:6px;padding-top:5px;border-top:1px solid var(--border-subtle)}
+.bm-hist .k{display:block;color:var(--text)}
+.bm-hist svg{display:block;margin:3px 0 1px;overflow:visible}
+.bm-hist .n{display:block;color:var(--text-muted);font-size:11.5px;line-height:1.3}
+.bmh-grid{stroke:#d5dbe2;stroke-width:1}
+.bmh-tick{font-size:10.5px;fill:#5c6670;font-variant-numeric:tabular-nums}
+.bmh-line{fill:none;stroke:#1d3047;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.bmh-val{font-size:11px;font-weight:700;fill:#1d3047;font-variant-numeric:tabular-nums}
+.bmh-fline{fill:none;stroke:#1d3047;stroke-width:1.5;stroke-dasharray:3 2.5;stroke-linejoin:round}
+.bmh-sep{stroke:#8e99a5;stroke-width:1;stroke-dasharray:2 2}
+.bmh-brk{fill:none;stroke:#5c6670;stroke-width:1.2}
+.bmh-zone{font-size:10.5px;fill:#5c6670;font-style:italic}
+/* pinned box: pointing at the chart reads one year's score, and a table lists them all */
+.bmh-live{cursor:crosshair;touch-action:none}
+.bmh-guide{stroke:#1d3047;stroke-width:1;stroke-dasharray:2 2;visibility:hidden}
+.bmh-ring{fill:none;stroke:#1d3047;stroke-width:2;visibility:hidden}
+.bmh-read{visibility:hidden;pointer-events:none}
+.bmh-read rect{fill:#1d3047}
+.bmh-read text{fill:#fff;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.bmh-tbl{margin-top:6px}
+.bmh-tbl summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:12.5px}
+.bmh-tbl table{border-collapse:collapse;margin-top:4px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.bmh-tbl th,.bmh-tbl td{padding:1px 12px 1px 0;text-align:left;white-space:nowrap}
+.bmh-tbl th{color:var(--text-muted);font-weight:600;font-size:11.5px;border-bottom:1px solid var(--border-subtle)}
+.bmh-tbl .fy{padding-left:14px;border-left:1px solid var(--border-subtle)}
+.bmh-tbl .nd{color:var(--text-muted)}
 .bm-reset{font-size:16px;line-height:30px !important;text-align:center;color:var(--text) !important}
 .bm-compact .leaflet-control-attribution{position:relative;width:20px;height:20px;margin:0 6px 6px 0;padding:0;border-radius:10px;overflow:hidden;white-space:nowrap;font-size:0;cursor:pointer;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .bm-compact .leaflet-control-attribution::before{content:"i";position:absolute;top:0;right:0;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font:italic 700 12px/1 Georgia,serif;color:#5b6670}
@@ -583,14 +638,14 @@ table.data tr.hl td{background:var(--accent-muted)}
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#/" aria-label="Bridge Deterioration Model home">
+    <a class="brand" href="#/" aria-label="Bridge Deterioration Modeling home">
       <span class="logo" id="logoBox">
         <!-- Header logo: public/assets/BentleySystemsBlackLogo.png -->
         <img src="assets/BentleySystemsBlackLogo.png" alt="Bentley Systems" onerror="this.parentNode.classList.add('fallback')">
         <span class="logo-text">Bentley Systems</span>
       </span>
       <span class="divider" aria-hidden="true"></span>
-      <span class="app-name">Bridge Deterioration Model</span>
+      <span class="app-name">Bridge Deterioration Modeling</span>
     </a>
     <nav class="top-crumbs" id="topCrumbs" aria-label="Current selection" aria-live="polite"></nav>
     <!-- <button class="linkbtn top-link" data-go="method">Method notes</button> -->
@@ -599,14 +654,14 @@ table.data tr.hl td{background:var(--accent-muted)}
 
 <section class="intro">
   <div class="wrap">
-    <h1>Bridge Deterioration Insights and Modelling</h1>
+    <h1>Bridge Deterioration Modeling</h1>
     <p>See how the condition of bridges in a US state changes with bridge age, for one element type or for whole bridges.</p>
     <p>(1) Choose a state on the map or from the list.</p>
     <p>(2) Choose a period of at least five years.</p>
     <p>(3) Choose an analysis level:</p>
     <ul>
-      <li>Element type analytics: pick an element type inspected in that period, then see how its condition varies with bridge age (Basic Insights) and models that predict how it deteriorates (Basic Analytics).</li>
-      <li>Bridge level analytics: a health score for each whole bridge, from every element type on it.</li>
+      <li>Element deterioration analytics: pick an element type inspected in that period, then see how its condition varies with bridge age (Data Insights) and how fast it deteriorates (Deterioration Analytics).</li>
+      <li>Bridge analytics: a health score for each whole bridge, from every element type on it (Bridge Health).</li>
     </ul>
     <p>(4) Explore the map and the charts.</p>
     <p class="source">Data: FHWA National Bridge Inventory element data, 2016 to 2025.</p>
@@ -672,8 +727,8 @@ table.data tr.hl td{background:var(--accent-muted)}
     </div>
     <div class="panel-body">
       <div class="lvl-grid" role="group" aria-label="Analysis level">
-        <button type="button" class="lvl" id="lvl-element" data-level="element" aria-pressed="false"><span class="lvl-name">Element type analytics</span><span class="lvl-txt">How one element type, such as decks or bearings, changes with bridge age, and models that predict its deterioration.</span><span class="lvl-cnt" id="lvlElCnt"></span></button>
-        <button type="button" class="lvl" id="lvl-bridge" data-level="bridge" aria-pressed="false"><span class="lvl-name">Bridge level analytics</span><span class="lvl-txt">How healthy whole bridges are, with one health score per bridge from every element type on it.</span><span class="lvl-cnt">Every element type on each bridge</span></button>
+        <button type="button" class="lvl" id="lvl-element" data-level="element" aria-pressed="false"><span class="lvl-name">Element deterioration analytics</span><span class="lvl-txt">How one element type, such as decks or bearings, changes with bridge age and how fast it deteriorates.</span><span class="lvl-cnt" id="lvlElCnt"></span></button>
+        <button type="button" class="lvl" id="lvl-bridge" data-level="bridge" aria-pressed="false"><span class="lvl-name">Bridge analytics</span><span class="lvl-txt">How healthy whole bridges are, with one health score per bridge from every element type on it.</span><span class="lvl-cnt">Every element type on each bridge</span></button>
       </div>
       <div class="el-wrap" id="elWrap" hidden>
       <h3 class="el-wrap-h">Choose an element type</h3>
@@ -712,7 +767,8 @@ table.data tr.hl td{background:var(--accent-muted)}
       </section>
       <section class="bm" id="bridgeMap" aria-labelledby="h-bm" hidden>
         <div class="bm-head">
-          <div><h3 id="h-bm">Bridge locations</h3><p class="bm-sub" aria-live="polite"></p></div>
+          <div><h3 id="h-bm">Bridge locations</h3><p class="bm-sub" aria-live="polite"></p>
+            <p class="feat-value bm-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt"><span class="bm-elonly">To assist bridge engineers in spotting this element's <b>poor-condition hotspots</b> &amp; each bridge's health trend, at a glance.</span><span class="bm-bronly">To assist bridge engineers in spotting the <b> bridges having the poorest condition state</b> on the map &amp; seeing each one's past and future health.</span></span></p></div>
           <div class="bm-tools">
             <span class="bm-colour">Colour by
               <span class="bm-seg" role="group" aria-label="Colour the bridges by">
@@ -738,37 +794,37 @@ table.data tr.hl td{background:var(--accent-muted)}
               <div class="bm-find-row"><input type="search" id="bmFind" class="bm-find-in" placeholder="Structure number" spellcheck="false"><button type="submit" class="btn">Find</button></div>
               <div class="bm-find-out" aria-live="polite"></div>
             </form>
-            <p class="bm-hint">Each dot is one bridge, at its latest inspection in the period. Hover a dot for details, or click it to keep them open. Click the map, then scroll to zoom.</p>
+            <p class="bm-hint">One dot per bridge (latest inspection in the period). Hover for details &amp; click to keep them open. Click the map, then scroll to zoom.</p>
             <p class="bm-tilenote" hidden>The background map could not be loaded on this network. The bridges are shown on the state border instead.</p>
           </div>
         </div>
       </section>
       <p class="tabs-lbl" id="tabsLbl">Choose a view</p>
       <div class="tabs" role="tablist" aria-labelledby="tabsLbl">
-        <button role="tab" id="tab-insights" data-tab="insights" aria-controls="pane-insights" aria-selected="true"><span class="t-name">Basic Insights</span><span class="t-lvl">Element type level</span><span class="t-sub">How condition varies with bridge age</span></button>
+        <button role="tab" id="tab-insights" data-tab="insights" aria-controls="pane-insights" aria-selected="true"><span class="t-name">Data Insights</span><span class="t-lvl">Element type level</span><span class="t-sub">How condition varies with bridge age</span></button>
         <!-- <button role="tab" id="tab-analytics" data-tab="analytics" aria-controls="pane-analytics" aria-selected="false" tabindex="-1"><span class="t-name">Basic Analytics</span><span class="t-sub">Weibull and Markov deterioration models fitted to the data</span></button> -->
-         <button role="tab" id="tab-analytics" data-tab="analytics" aria-controls="pane-analytics" aria-selected="false" tabindex="-1"><span class="t-name">Basic Analytics</span><span class="t-lvl">Element type level</span><span class="t-sub">Models that predict deterioration with age</span></button>
-        <button role="tab" id="tab-bridge" data-tab="bridge" aria-controls="pane-bridge" aria-selected="false" tabindex="-1" hidden><span class="t-name">Basic Analytics</span><span class="t-lvl">Bridge level</span><span class="t-sub">Health scores for whole bridges</span></button>
-        <button role="tab" id="tab-advanced" data-tab="advanced" aria-controls="pane-advanced" aria-selected="false" tabindex="-1"><span class="t-name">Advanced Analytics</span><span class="t-sub">More models, coming soon</span></button>
+         <button role="tab" id="tab-analytics" data-tab="analytics" aria-controls="pane-analytics" aria-selected="false" tabindex="-1"><span class="t-name">Deterioration Analytics</span><span class="t-lvl">Element type level</span><span class="t-sub">How fast elements deteriorate with age</span></button>
+        <button role="tab" id="tab-bridge" data-tab="bridge" aria-controls="pane-bridge" aria-selected="false" tabindex="-1" hidden><span class="t-name">Bridge Health</span><span class="t-lvl">Bridge level</span><span class="t-sub">Health scores for whole bridges</span></button>
+        <button role="tab" id="tab-advanced" data-tab="advanced" aria-controls="pane-advanced" aria-selected="false" tabindex="-1"><span class="t-name">Advanced Analytics</span><span class="t-sub">More analytics, coming soon</span></button>
       </div>
 
       <!-- Basic Insights: condition by bridge age (3D profiles) -->
       <div class="tab-pane" role="tabpanel" id="pane-insights" aria-labelledby="tab-insights">
-        <nav class="feat-nav" aria-label="Features in Basic Insights"><span>In this view:</span>
+        <nav class="feat-nav" aria-label="Features in Data Insights"><span>In this view:</span>
           <button data-go-feat="featProfile"><b>1</b>Condition by bridge age (3D)</button>
           <button data-go-feat="distSec"><b>2</b>Bridges by condition-state range</button>
         </nav>
         <section class="feature" id="featProfile" aria-labelledby="h-prof3d">
         <div class="pane-head">
-          <div><p class="feat-kicker"><span class="feat-badge">1</span>Basic Insights</p><h3 class="pane-title" id="h-prof3d">Condition by bridge age</h3><div class="prof-facts" id="profFacts"></div></div>
+          <div><p class="feat-kicker"><span class="feat-badge">1</span>Data Insights</p><h3 class="pane-title" id="h-prof3d">Condition by bridge age</h3><div class="prof-facts" id="profFacts"></div></div>
           <div class="tools"><button class="btn" id="profReset">Reset view</button><button class="btn" id="profCsv">Download CSV</button></div>
         </div>
         <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
           <p class="lead">How is deck area spread across bridge age and element condition?</p>
-          <p>Each bar is one age band and one CS% band.</p>
-          <p>Bar height is their total deck area.</p>
-          <p>Drag to rotate all four charts.</p>
-          <p>Hover a bar for its values.</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in pinpointing the age at which this element slips out of good condition, <b>hence guiding with timely inspections</b>.</span></p>
+            <div class="fi-how">How to read</div>
+          <p>Bars show deck area by age band &amp; CS% band.</p>
+          <p>Drag to rotate all four charts &amp; hover a bar for values.</p>
         </div></div>
         <div class="findings" id="profFind" hidden></div>
         <div class="mode-row">
@@ -807,11 +863,13 @@ table.data tr.hl td{background:var(--accent-muted)}
         <!-- Bridges by condition-state range (2nd Basic Insights view). Drawn by drawDist() with csdist.js. -->
         <section class="feature dist" id="distSec" aria-labelledby="h-dist">
           <div class="pane-head">
-            <div><p class="feat-kicker"><span class="feat-badge">2</span>Basic Insights</p><h3 class="pane-title" id="h-dist">Bridges by condition-state range</h3><div class="prof-facts" id="distFacts"></div></div>
+            <div><p class="feat-kicker"><span class="feat-badge">2</span>Data Insights</p><h3 class="pane-title" id="h-dist">Bridges by condition-state range</h3><div class="prof-facts" id="distFacts"></div></div>
             <div class="tools"><button class="btn" id="distCsv">Download CSV</button></div>
           </div>
           <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
             <p class="lead">How much of each bridge's element is in each condition state?</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in sizing up how many bridges require attention, <b>hence facilitating the planning of maintenance work &amp; budgets</b>.</span></p>
+            <div class="fi-how">How to read</div>
             <div id="distHelp"></div>
           </div></div>
         <div class="findings" id="distFind" hidden></div>
@@ -845,33 +903,34 @@ table.data tr.hl td{background:var(--accent-muted)}
 
       <!-- Basic Analytics: add content inside #analyticsBody. renderBasicAnalytics(ctx) in the script runs whenever the selection changes. -->
       <div class="tab-pane" role="tabpanel" id="pane-analytics" aria-labelledby="tab-analytics" hidden>
-        <nav class="feat-nav" aria-label="Features in Basic Analytics"><span>In this view:</span>
+        <nav class="feat-nav" aria-label="Features in Deterioration Analytics"><span>In this view:</span>
           <!-- <button data-go-feat="wbSec"><b>1</b>CS1 → CS2 (Weibull)</button> -->
-          <button data-go-feat="wbSec"><b>1</b>CS1 → CS2 (Prediction Method #1)</button>
+          <button data-go-feat="wbSec"><b>1</b>CS1 → CS2 (CS1 Deterioration Modeling)</button>
           <!-- <button data-go-feat="mkSec"><b>2</b>CS2 → CS3 → CS4 (Markov)</button> -->
-          <button data-go-feat="mkSec"><b>2</b>CS2 → CS3 → CS4 (Prediction Method #2)</button>
+          <button data-go-feat="mkSec"><b>2</b>CS2 → CS3 → CS4 (CS Transition Modeling)</button>
         </nav>
         <div id="analyticsBody">
           <!-- 1. CS1 → CS2 with a Weibull time-based model. Drawn by drawWeibull() with weibull.js. -->
           <section class="an-sec feature" id="wbSec" aria-labelledby="h-wb">
             <div class="pane-head">
               <!-- <div><p class="feat-kicker"><span class="feat-badge">1</span>Basic Analytics</p><h3 class="pane-title" id="h-wb">CS1 → CS2: time in the best condition state (Weibull)</h3><div class="prof-facts" id="wbFacts"></div></div> -->
-              <div><p class="feat-kicker"><span class="feat-badge">1</span>Basic Analytics</p><h3 class="pane-title" id="h-wb">CS1 → CS2: time in the best condition state (Prediction Method #1)</h3><div class="prof-facts" id="wbFacts"></div></div>
+              <div><p class="feat-kicker"><span class="feat-badge">1</span>Deterioration Analytics</p><h3 class="pane-title" id="h-wb">CS1 → CS2: time in the best condition state (CS1 Deterioration Modeling)</h3><div class="prof-facts" id="wbFacts"></div></div>
               <div class="tools"><button class="btn" id="wbCsv">Download CSV</button></div>
             </div>
             <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
               <p class="lead">How long does the element stay in CS1 (good) before moving to CS2?</p>
-              <p>Each dot is the share of the element still in CS1, for one 5-year age band.</p>
-              <p>Bigger dots mean more bridges.</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in predicting how long this element stays in good condition, <b>hence advising when to act before deterioration sets in</b>.</span></p>
+            <div class="fi-how">How to read</div>
+              <p>Each dot is the share still in CS1 for one 5-year age band.</p>
+              <p>Bigger dots mean more bridges &amp; the blue line is the predicted curve.</p>
               <!-- <p>The blue line is the fitted Weibull curve, S(t) = exp(−(t/η)<sup>β</sup>).</p> -->
-              <p>The blue line is the prediction curve.</p>
             </div></div>
         <div class="findings" id="wbFind" hidden></div>
             <p class="wb-warn" id="wbWarn" hidden></p>
             <div class="wb-stats" id="wbStats"></div>
             <div class="chart-card">
               <!-- <div class="wb-legend"><span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#1d3047" stroke-width="1.6"/><circle cx="14" cy="6" r="4" fill="#1d3047"/></svg>Observed share in CS1</span><span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#0071b8" stroke-width="2.6"/></svg>Fitted Weibull</span></div> -->
-              <div class="wb-legend"><span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#1d3047" stroke-width="1.6"/><circle cx="14" cy="6" r="4" fill="#1d3047"/></svg>Observed share in CS1</span><span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#0071b8" stroke-width="2.6"/></svg>Prediction curve</span></div>
+              <div class="wb-legend"><span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#1d3047" stroke-width="1.6"/><circle cx="14" cy="6" r="4" fill="#1d3047"/></svg>Actual share in CS1</span><span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#0071b8" stroke-width="2.6"/></svg>Predicted share in CS1</span></div>
               <div class="wb-box" id="wbBox"></div>
             </div>
             <div class="wb-method" aria-labelledby="h-wbm">
@@ -892,7 +951,7 @@ table.data tr.hl td{background:var(--accent-muted)}
             </div>
             <p class="prof-note" id="wbNote"></p>
             <details class="prof-tbl">
-              <summary>Table: observed and predicted values by age band</summary>
+              <summary>Table: actual and predicted values by age band</summary>
               <div class="tbl-wrap"><table class="data" id="wbTable"></table></div>
             </details>
           </section>
@@ -901,14 +960,15 @@ table.data tr.hl td{background:var(--accent-muted)}
           <section class="an-sec mk-sec feature" id="mkSec" aria-labelledby="h-mk">
             <div class="pane-head">
               <!-- <div><p class="feat-kicker"><span class="feat-badge">2</span>Basic Analytics</p><h3 class="pane-title" id="h-mk">CS2 → CS3 → CS4: movement to worse condition states (Markov)</h3><div class="prof-facts" id="mkFacts"></div></div> -->
-              <div><p class="feat-kicker"><span class="feat-badge">2</span>Basic Analytics</p><h3 class="pane-title" id="h-mk">CS2 → CS3 → CS4: movement to worse condition states (Prediction Method #2)</h3><div class="prof-facts" id="mkFacts"></div></div>
+              <div><p class="feat-kicker"><span class="feat-badge">2</span>Deterioration Analytics</p><h3 class="pane-title" id="h-mk">CS2 → CS3 → CS4: movement to worse condition states (CS Transition Modeling)</h3><div class="prof-facts" id="mkFacts"></div></div>
               <div class="tools"><button class="btn" id="mkCsv">Download CSV</button></div>
             </div>
             <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
               <p class="lead">How quickly does the element move from CS2 to CS3, and from CS3 to CS4?</p>
-              <p>Each line is the yearly chance of moving to the next condition state.</p>
-              <p>CS1 → CS2 comes from Prediction Method #1.</p>
-              <p>The others are fitted for each 20-year age group.</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in forecasting how fast damage escalates from fair to severe, <b>hence advising when to repair before costs increase</b>.</span></p>
+            <div class="fi-how">How to read</div>
+              <p>Each line is the yearly chance of dropping to the next CS.</p>
+              <p>CS1 → CS2 comes from CS1 Deterioration Modeling &amp; the rest are worked out per 20-year age group.</p>
             </div></div>
         <div class="findings" id="mkFind" hidden></div>
             <p class="wb-warn" id="mkWarn" hidden></p>
@@ -924,7 +984,7 @@ table.data tr.hl td{background:var(--accent-muted)}
                 <p class="mk-cap">The chance of staying in the current state is 100% minus the value.</p>
               </div>
               <div class="chart-card">
-                <div class="mk-tpm-head"><h4 id="h-mkTpm">Transition probability matrix</h4>
+                <div class="mk-tpm-head"><h4 id="h-mkTpm">Where each condition state goes in a year</h4>
                   <label class="sr-only" for="mkCat">Age category</label><select id="mkCat"></select></div>
                 <div class="tbl-wrap"><table class="mk-mat" id="mkTpm" aria-labelledby="h-mkTpm"></table></div>
                 <p class="mk-cap">Rows: this year's condition state. Columns: next year's. Each row adds up to 100%.</p>
@@ -932,18 +992,18 @@ table.data tr.hl td{background:var(--accent-muted)}
               </div>
             </div>
             <div class="chart-card mk-fit">
-              <h4>How well the model matches the data</h4>
+              <h4>Predicted vs actual shares by age</h4>
               <div class="wb-legend" id="mkFitLegend"></div>
               <div class="mk-box" id="mkFitBox"></div>
-              <p class="mk-cap">Lines: shares predicted by the model, starting fully in CS1 when new. Dots: observed shares in each 5-year age band.</p>
+              <p class="mk-cap">Lines: predicted shares, starting fully in CS1 when new. Dots: actual shares in each 5-year age band.</p>
             </div>
             <div class="wb-method" aria-labelledby="h-mkm">
               <h4 id="h-mkm">How this is calculated</h4>
               <ul>
-                <li><b>Data:</b> the same bridges as Prediction Method #1 above. For each 5-year age band, the observed share in each condition state = total quantity in that state ÷ total element quantity.</li>
+                <li><b>Data:</b> the same bridges as CS1 Deterioration Modeling above. For each 5-year age band, the observed share in each condition state = total quantity in that state ÷ total element quantity.</li>
                 <li><b>Model:</b> a yearly step-by-step model of the share of the element in CS1 to CS4. Each year a fraction of CS1 moves to CS2, of CS2 to CS3, and of CS3 to CS4. Nothing moves back, and CS4 stays.
                   <ul>
-                    <li>CS1 → CS2 uses the Prediction Method #1 curve above: the yearly chance at age a is 1 − S(a+1) ÷ S(a). The table shows its average over each age category.</li>
+                    <li>CS1 → CS2 uses the CS1 Deterioration Modeling curve above: the yearly chance at age a is 1 − S(a+1) ÷ S(a). The table shows its average over each age category.</li>
                     <li>CS2 → CS3 and CS3 → CS4 have one yearly chance per 20-year age category (1–20, 21–40, 41–60, 61–80, 81–100), giving one transition probability matrix per category.</li>
                   </ul>
                 </li>
@@ -953,7 +1013,7 @@ table.data tr.hl td{background:var(--accent-muted)}
               </ul>
             </div>
             <details class="prof-tbl">
-              <summary>Table: observed and predicted shares by age band</summary>
+              <summary>Table: actual and predicted shares by age band</summary>
               <div class="tbl-wrap"><table class="data" id="mkTable"></table></div>
             </details>
           </section>
@@ -965,7 +1025,7 @@ table.data tr.hl td{background:var(--accent-muted)}
       <!-- Basic Analytics (Bridge Level): health scores for whole bridges. Drawn by drawHealth(), data from
            data/<ST>/health.json (scripts/health.py). -->
       <div class="tab-pane" role="tabpanel" id="pane-bridge" aria-labelledby="tab-bridge" hidden>
-        <nav class="feat-nav" aria-label="Features in Basic Analytics (Bridge Level)"><span>In this view:</span>
+        <nav class="feat-nav" aria-label="Features in Bridge Health"><span>In this view:</span>
           <button data-go-feat="hsSec"><b>1</b>Health score by data year</button>
           <button data-go-feat="fcSec"><b>2</b>Health score forecast</button>
           <button data-go-feat="baSec"><b>3</b>Average health by age</button>
@@ -973,14 +1033,16 @@ table.data tr.hl td{background:var(--accent-muted)}
         </nav>
         <section class="feature" id="hsSec" aria-labelledby="h-hs">
           <div class="pane-head">
-            <div><p class="feat-kicker"><span class="feat-badge">1</span>Basic Analytics (Bridge Level)</p><h3 class="pane-title" id="h-hs">Health score by data year</h3><div class="prof-facts" id="hsFacts"></div></div>
+            <div><p class="feat-kicker"><span class="feat-badge">1</span>Bridge Health</p><h3 class="pane-title" id="h-hs">Health score by data year</h3><div class="prof-facts" id="hsFacts"></div></div>
             <div class="tools"><button class="btn" id="hsCsv">Download CSV</button></div>
           </div>
           <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
             <p class="lead">How healthy are this state's bridges, and is that changing?</p>
-            <p>Each bridge's score combines its element types, weighted by quantity × unit cost.</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in tracking whether the state's bridges are getting <b>healthier or poorer</b>, year after year.</span></p>
+            <div class="fi-how">How to read</div>
+            <p>Each bridge's BHI combines its element types (weighted by quantity × unit cost).</p>
             <p>100% means every element is in CS1 (good).</p>
-            <p>You can change the unit costs above the map.</p>
+            <p>Change unit costs above the map.</p>
             <!-- Hidden at Alvin's request (23 Nov):
             <p>An element's score is 100 × (CS1 + 0.67 × CS2 + 0.33 × CS3) ÷ its total quantity. A bridge's score is Σ(quantity × unit cost × element score) ÷ Σ(quantity × unit cost), with placeholder unit costs for now ($40 per sq ft, $1,200 per ft, $16,000 each).</p>
             <p>Most bridges are inspected every two years, so a score often stays the same for a year and then changes in a step.</p>
@@ -1002,14 +1064,16 @@ table.data tr.hl td{background:var(--accent-muted)}
         </section>
         <section class="feature" id="fcSec" aria-labelledby="h-fc">
           <div class="pane-head">
-            <div><p class="feat-kicker"><span class="feat-badge">2</span>Basic Analytics (Bridge Level)</p><h3 class="pane-title" id="h-fc">Health score forecast</h3><div class="prof-facts" id="fcFacts"></div></div>
+            <div><p class="feat-kicker"><span class="feat-badge">2</span>Bridge Health</p><h3 class="pane-title" id="h-fc">Health score forecast</h3><div class="prof-facts" id="fcFacts"></div></div>
             <div class="tools"><button class="btn" id="fcCsv" disabled>Download CSV</button></div>
           </div>
           <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
             <p class="lead">Where are the health scores heading if no repairs are made?</p>
-            <p>Elements age yearly with Prediction Methods #1 and #2, without repairs.</p>
-            <p>The lower chart tests it from the period's first year.</p>
-            <p>Find a bridge in section 1 to follow it.</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in seeing where bridge health is heading without repairs, <b>hence assisting with long-term budget planning</b>.</span></p>
+            <div class="fi-how">How to read</div>
+            <p>Elements age yearly with CS1 Deterioration Modeling &amp; CS Transition Modeling.</p>
+            <p>The lower chart checks it against past years.</p>
+            <p>Find a bridge (section 1) to follow it.</p>
           </div></div>
           <div class="findings" id="fcFind" hidden></div>
           <p class="fc-pick" id="fcPick" hidden></p>
@@ -1028,14 +1092,15 @@ table.data tr.hl td{background:var(--accent-muted)}
         </section>
         <section class="feature" id="baSec" aria-labelledby="h-ba">
           <div class="pane-head">
-            <div><p class="feat-kicker"><span class="feat-badge">3</span>Basic Analytics (Bridge Level)</p><h3 class="pane-title" id="h-ba">Average health by age</h3><div class="prof-facts" id="baFacts"></div></div>
+            <div><p class="feat-kicker"><span class="feat-badge">3</span>Bridge Health</p><h3 class="pane-title" id="h-ba">Average health by age</h3><div class="prof-facts" id="baFacts"></div></div>
             <div class="tools"><button class="btn" id="baCsv" disabled>Download CSV</button></div>
           </div>
           <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
             <p class="lead">Do older bridges have lower health scores?</p>
-            <p>Each bar is the average score of one 5-year age band.</p>
-            <p>The line on each bar spans the interquartile range.</p>
-            <p>It uses the period's last data year.</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in finding the ages at which bridge health drops fastest, <b>hence focusing on inspections where it counts</b>.</span></p>
+            <div class="fi-how">How to read</div>
+            <p>Each bar is the average BHI of one 5-year age band.</p>
+            <p>Its line spans the interquartile range (period's last data year).</p>
           </div></div>
           <div class="findings" id="baFind" hidden></div>
           <p class="fc-pick" id="baPick" hidden></p>
@@ -1046,14 +1111,15 @@ table.data tr.hl td{background:var(--accent-muted)}
         </section>
         <section class="feature" id="b3Sec" aria-labelledby="h-b3">
           <div class="pane-head">
-            <div><p class="feat-kicker"><span class="feat-badge">4</span>Basic Analytics (Bridge Level)</p><h3 class="pane-title" id="h-b3">Health by age (3D)</h3><div class="prof-facts" id="b3Facts"></div></div>
+            <div><p class="feat-kicker"><span class="feat-badge">4</span>Bridge Health</p><h3 class="pane-title" id="h-b3">Health by age (3D)</h3><div class="prof-facts" id="b3Facts"></div></div>
             <div class="tools"><button class="btn" id="b3Reset">Reset view</button><button class="btn" id="b3Csv" disabled>Download CSV</button></div>
           </div>
           <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
             <p class="lead">How are the health scores spread within each age band?</p>
-            <p>Each bar is one age band and one 5-point score band.</p>
-            <p>Bar height is the number of bridges.</p>
-            <p>Drag to rotate, and hover a bar for its values.</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in flagging outliers, such as early-ag bridges already in poor health, <b>before small problems grow over time</b>.</span></p>
+            <div class="fi-how">How to read</div>
+            <p>Bars show the number of bridges by age band &amp; 5-point BHI band.</p>
+            <p>Drag to rotate &amp; hover a bar for values.</p>
           </div></div>
           <div class="findings" id="b3Find" hidden></div>
           <div class="mode-row">
@@ -1143,7 +1209,7 @@ table.data tr.hl td{background:var(--accent-muted)}
 
 <footer>
   <div class="wrap">
-    <span>Bridge Deterioration Model Prototype. Bentley Systems.</span>
+    <span>Bridge Deterioration Modeling Prototype. Bentley Systems.</span>
     <span>Source: <a href="https://www.fhwa.dot.gov/bridge/nbi.cfm">FHWA National Bridge Inventory</a> element data<span id="genAt"></span></span>
   </div>
 </footer>
@@ -1416,10 +1482,16 @@ function renderTypes() {
 /* ---------- key findings: plain-language takeaways computed from the same numbers as each chart ---------- */
 const FIND_MIN = 10; // bridges needed in a group before it is compared
 const fpct = (v) => (v > 0 && v < 0.1 ? "less than 0.1%" : pct(v)); // shares in findings
+// numbers in a finding (not years, not parts of names such as CS3 or L5920) in bold, in the tab colour
+const KF_NUM = /(?<![A-Za-z0-9#.,\-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(\s?%)?(?![\w-])/g;
+function kfNumbers(html) {
+  return html.split(/(<[^>]+>)/).map((part) => (part.startsWith("<") ? part : part.replace(KF_NUM, (m, n, pc) => (/^(19|20)\d\d$/.test(n) && !pc ? m : `<span class="kf-n">${m}</span>`)))).join("");
+}
+const KF_ICO = '<span class="kf-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor"><rect x="3" y="10" width="3.2" height="7" rx="1"/><rect x="8.4" y="6" width="3.2" height="11" rx="1"/><rect x="13.8" y="3" width="3.2" height="14" rx="1"/></svg></span>';
 function setFindings(id, items, note) {
   const el = $(id), list = items.filter(Boolean);
   el.hidden = !list.length;
-  el.innerHTML = list.length ? `<h4>Key findings${note ? `<small>${esc(note)}</small>` : ""}</h4><ul>${list.map((t) => `<li>${t}</li>`).join("")}</ul>` : "";
+  el.innerHTML = list.length ? `<h4>${KF_ICO}Key findings${note ? `<small>${esc(note)}</small>` : ""}</h4><ul>${list.map((t) => `<li>${kfNumbers(t)}</li>`).join("")}</ul>` : "";
 }
 // share of element quantity in CS1–CS4 (%) for the age bands whose lower bound is within lo..hi
 function qtyGroup(qty, lo, hi) {
@@ -1626,28 +1698,31 @@ function drawWeibull() {
   const { points, model: m, unit } = wb;
   $("#wbFacts").innerHTML = `<span><b>${int(wb.bridges)}</b> bridges</span><span><b>${sig3(wb.qty)}</b> ${esc(unit)} of element</span><span><b>${points.length}</b> age band${points.length === 1 ? "" : "s"}</span>`;
   const warn = !points.length ? "There are no bridges with element quantities in this selection."
-    : points.length < 3 ? "Only " + points.length + " age band" + (points.length === 1 ? " has" : "s have") + " bridges, so the fitted curve is not reliable."
-    : m && !m.departed ? "None of the element has left CS1 in this selection, so no curve can be fitted."
-    : wb.bridges < 20 ? `Only ${wb.bridges} bridges, so treat the fitted curve with caution.` : "";
+    : points.length < 3 ? "Only " + points.length + " age band" + (points.length === 1 ? " has" : "s have") + " bridges, so the predicted curve is not reliable."
+    : m && !m.departed ? "None of the element has left CS1 in this selection, so no curve can be drawn."
+    : wb.bridges < 20 ? `Only ${wb.bridges} bridges, so treat the predicted curve with caution.` : "";
   $("#wbWarn").hidden = !warn; $("#wbWarn").textContent = warn;
   const tile = (k, v, sub) => `<div class="wb-stat"><p class="k">${k}</p><p class="v">${v}</p><p class="s">${sub}</p></div>`;
   if (m && m.departed) {
     const beyond = m.median > 100, s50 = WB.S(50, m.beta, m.eta);
-    const shape = m.beta > 1.05 ? "Above 1: the element leaves CS1 faster as it ages." : m.beta < 0.95 ? "Below 1: the element leaves CS1 more slowly as it ages." : "About 1: a steady rate at every age.";
-    $("#wbStats").innerHTML =
-      tile("Median time in CS1", beyond ? "Beyond 100 years" : ages(m.median), beyond ? `The fitted value, ${sig3(m.median)} years, is far outside the data.` : "Half of the element quantity has left CS1 by this age.") +
-      tile("Still in CS1 at age 50", pct(s50 * 100), "Predicted share of the element still in CS1.") +
-      tile("Shape β", sig3(m.beta), shape) +
-      tile("Scale η", m.eta > 1000 ? "Over 1,000 years" : ages(m.eta), "Age by which 63.2% has left CS1.");
     const S = (t) => WB.S(t, m.beta, m.eta), rate = (a) => (1 - S(a + 1) / S(a)) * 100;
+    // plain words for visitors (Zheng, 28 Nov): the age when 10% has left CS1 and the yearly chance at
+    // 50 take the place of the curve's shape and scale numbers
+    const t10 = m.eta * Math.pow(-Math.log(0.9), 1 / m.beta);
+    const trend = m.beta > 1.05 ? "Rises with age: the element leaves CS1 faster as it ages." : m.beta < 0.95 ? "Falls with age: the element leaves CS1 more slowly as it ages." : "About the same at every age.";
+    $("#wbStats").innerHTML =
+      tile("Median time in CS1", beyond ? "Beyond 100 years" : ages(m.median), beyond ? `Estimated at ${sig3(m.median)} years, far beyond the bridge ages in the data.` : "Half of the element quantity has left CS1 by this age.") +
+      tile("Still in CS1 at age 50", pct(s50 * 100), "Predicted share of the element still in CS1.") +
+      tile("10% has left CS1 by", t10 > 100 ? "Beyond 100 years" : ages(t10), "An early sign of decline, from the predicted curve.") +
+      tile("Leaving CS1 at age 50", pct(rate(50)), `Yearly chance. ${trend}`);
     setFindings("#wbFind", [
       beyond ? "Over half of the element is predicted to stay in CS1 past age 100."
         : `Half of the element is predicted to have left CS1 (good) by age ${sig3(m.median)} years.`,
       `Predicted in CS1: ${pct(S(25) * 100)} at age 25, ${pct(S(50) * 100)} at 50 and ${pct(S(75) * 100)} at 75.`,
-      m.beta > 1.05 ? `Yearly CS1 → CS2 rate rises with age: ${pct(rate(10))} at age 10, ${pct(rate(60))} at 60.`
-        : m.beta < 0.95 ? `Yearly CS1 → CS2 rate falls with age: ${pct(rate(10))} at age 10, ${pct(rate(60))} at 60.`
-        : `Yearly CS1 → CS2 rate is steady, at about ${pct(rate(50))} of what is left.`,
-      `The curve's typical gap from the observed shares is ${sig3(m.rmse * 100)} percentage points.`,
+      m.beta > 1.05 ? `Yearly chance of leaving CS1 rises with age: ${pct(rate(10))} at age 10, ${pct(rate(60))} at 60.`
+        : m.beta < 0.95 ? `Yearly chance of leaving CS1 falls with age: ${pct(rate(10))} at age 10, ${pct(rate(60))} at 60.`
+        : `Yearly chance of leaving CS1 is steady, at about ${pct(rate(50))} of what is left.`,
+      `On average, predicted shares are within ${sig3(m.rmse * 100)} percentage points of the actual ones.`,
     ]);
     // $("#wbNote").textContent = `For this selection: mean time in CS1 ${m.mean > 1000 ? "over 1,000 years" : ages(m.mean)}; fit error (weighted RMSE) ${sig3(m.rmse)}.`;
   } else {
@@ -1655,24 +1730,24 @@ function drawWeibull() {
   }
   WB.chart($("#wbBox"), {
     points, model: m, fmt: sig3,
-    ariaLabel: m && m.departed ? `Share of ${wb.label} still in CS1 by age. Prediction Method #1: shape ${sig3(m.beta)}, scale ${sig3(m.eta)} years, median ${sig3(m.median)} years.` : `Share still in CS1 by age for ${wb.label}.`,
-    tip: (i) => { const d = points[i]; return `<b>Age ${d.label} years</b> (plotted at ${d.t})<br><span class="m">Bridges:</span> ${int(d.w)}<br><span class="m">Observed in CS1:</span> ${sig3(d.p)}${m && m.departed ? `<br><span class="m">Predicted:</span> ${sig3(WB.S(d.t, m.beta, m.eta))}` : ""}`; },
+    ariaLabel: m && m.departed ? `Share of ${wb.label} still in CS1 by age. CS1 Deterioration Modeling: shape ${sig3(m.beta)}, scale ${sig3(m.eta)} years, median ${sig3(m.median)} years.` : `Share still in CS1 by age for ${wb.label}.`,
+    tip: (i) => { const d = points[i]; return `<b>Age ${d.label} years</b> (plotted at ${d.t})<br><span class="m">Bridges:</span> ${int(d.w)}<br><span class="m">Actual in CS1:</span> ${sig3(d.p)}${m && m.departed ? `<br><span class="m">Predicted:</span> ${sig3(WB.S(d.t, m.beta, m.eta))}` : ""}`; },
     onHover: (html, x, y) => (html ? showTip(html, x, y) : hideTip()),
   });
-  $("#wbTable").innerHTML = `<thead><tr><th>Age band (years)</th><th>Plotted at</th><th>Bridges</th><th>CS1 quantity (${esc(unit)})</th><th>Total quantity (${esc(unit)})</th><th>Observed in CS1</th><th>Prediction</th></tr></thead><tbody>` +
+  $("#wbTable").innerHTML = `<thead><tr><th>Age band (years)</th><th>Plotted at</th><th>Bridges</th><th>CS1 quantity (${esc(unit)})</th><th>Total quantity (${esc(unit)})</th><th>Actual in CS1</th><th>Predicted</th></tr></thead><tbody>` +
     points.map((d) => `<tr><td>${d.label}</td><td>${d.t}</td><td>${int(d.w)}</td><td>${sig3(d.q1)}</td><td>${sig3(d.tot)}</td><td>${sig3(d.p)}</td><td>${m && m.departed ? sig3(WB.S(d.t, m.beta, m.eta)) : "—"}</td></tr>`).join("") + "</tbody>";
 }
 $("#wbCsv").addEventListener("click", () => {
   if (!wb || !wb.points.length) return;
   const m = wb.model, fitOk = m && m.departed;
   const rows = [
-    `# ${wb.label}. Prediction Method #1, S(t) = exp(-(t/eta)^beta)` + (fitOk ? `: beta=${sig3(m.beta)}, eta=${sig3(m.eta)} years, median=${sig3(m.median)} years, mean=${sig3(m.mean)} years, weighted RMSE=${sig3(m.rmse)}` : ": not fitted"),
+    `# ${wb.label}. CS1 Deterioration Modeling, S(t) = exp(-(t/eta)^beta)` + (fitOk ? `: beta=${sig3(m.beta)}, eta=${sig3(m.eta)} years, median=${sig3(m.median)} years, mean=${sig3(m.mean)} years, weighted RMSE=${sig3(m.rmse)}` : ": not fitted"),
     `age_band_years,plotted_age_years,bridges,cs1_quantity_${wb.unit.replace(/\s+/g, "_")},total_quantity,observed_share_cs1,predicted_share_cs1`,
     ...wb.points.map((d) => [d.label.replace("–", "-"), d.t, d.w, d.q1, d.tot, sig3(d.p), fitOk ? sig3(WB.S(d.t, m.beta, m.eta)) : ""].join(",")),
   ];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "text/csv" }));
-  a.download = `${sel.st}_EN${sel.en}_${sel.win}_prediction_method_1.csv`; document.body.appendChild(a); a.click(); a.remove();
+  a.download = `${sel.st}_EN${sel.en}_${sel.win}_cs1_deterioration_modeling.csv`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 /* ---------- Basic Analytics 2: CS2 → CS3 → CS4 Markov ---------- */
@@ -1696,7 +1771,7 @@ function drawMarkov() {
   const maxBad = Math.max(0, ...points.map((d) => d.obs[2] + d.obs[3]));
   $("#mkFacts").innerHTML = `<span><b>${int(mk.bridges)}</b> bridges</span><span><b>${MK.CATS.length}</b> age groups</span><span>up to <b>${pct(maxBad * 100)}</b> in CS3 or CS4 in any age band</span>`;
   const warn = !points.length ? "There are no bridges with element quantities in this selection."
-    : !m ? "Prediction Method #2 starts from Prediction Method #1, which isn't available for this selection."
+    : !m ? "CS Transition Modeling starts from CS1 Deterioration Modeling, which isn't available for this selection."
     : maxBad < 0.01 ? "Less than 1% of the element has reached CS3 or CS4 in every age band, so the CS2 → CS3 and CS3 → CS4 chances rest on very little data."
     : mk.bridges < 20 ? `Only ${mk.bridges} bridges, so treat these chances with caution.` : "";
   $("#mkWarn").hidden = !warn; $("#mkWarn").textContent = warn;
@@ -1718,10 +1793,10 @@ function drawMarkov() {
   }
   const tile = (k, v, sub) => `<div class="wb-stat"><p class="k">${k}</p><p class="v">${v}</p><p class="s">${sub}</p></div>`;
   $("#mkStats").innerHTML =
-    tile(`CS1 → CS2, ages ${MK.CAT_LABELS[mid]}`, p(m.p12c[mid]), "Yearly chance, from Prediction Method #1.") +
+    tile(`CS1 → CS2, ages ${MK.CAT_LABELS[mid]}`, p(m.p12c[mid]), "Yearly chance, from CS1 Deterioration Modeling.") +
     tile(`CS2 → CS3, ages ${MK.CAT_LABELS[mid]}`, p(m.p23c[mid]), "Yearly chance that CS2 quantity moves to CS3.") +
     tile(`CS3 → CS4, ages ${MK.CAT_LABELS[mid]}`, p(m.p34c[mid]), "Yearly chance that CS3 quantity moves to CS4.") +
-    tile("Fit error", sig3(m.rmse), "Gap between predicted and observed CS1–CS4 shares (weighted RMSE). Lower is better.");
+    tile("Prediction gap", `${sig3(m.rmse * 100)} points`, "Typical gap between predicted and actual CS1–CS4 shares, in percentage points. Lower is better.");
   // chart 1: annual transition probability by age category, plotted at the category midpoints
   const mids = MK.CATS.map(([lo, hi]) => (lo + hi) / 2), cats = [m.p12c, m.p23c, m.p34c];
   $("#mkLegend").innerHTML = MK_TR.map((t, i) => `<span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="${MK_COL[i]}" stroke-width="2.6" ${MK_DASH[i] ? `stroke-dasharray="${MK_DASH[i]}"` : ""}/><circle cx="14" cy="6" r="3.4" fill="${MK_COL[i]}"/></svg>${t}</span>`).join("");
@@ -1748,18 +1823,18 @@ function drawMarkov() {
     xMax: 100, yMax: 1, yFmt: (v) => `${Math.round(v * 100)}%`, xLabel: "Bridge age (years)", yLabel: "Share of element quantity",
     series: CS.map((c, k) => ({ color: CSC[k], fill: "#fff", line: line(k), dots: points.map((d) => [d.t, d.obs[k]]) })),
     hoverXs: points.map((d) => d.t),
-    tip: (j) => { const d = points[j]; return `<b>Age ${d.label} years</b> (plotted at ${d.t}), ${int(d.w)} bridges<br>` + CS.map((c, k) => `<span class="m">${c}:</span> observed ${p(d.obs[k])}, model ${p(m.x[d.t][k])}`).join("<br>"); },
+    tip: (j) => { const d = points[j]; return `<b>Age ${d.label} years</b> (plotted at ${d.t}), ${int(d.w)} bridges<br>` + CS.map((c, k) => `<span class="m">${c}:</span> actual ${p(d.obs[k])}, predicted ${p(m.x[d.t][k])}`).join("<br>"); },
     onHover: (html, x, y) => (html ? showTip(html, x, y) : hideTip()),
-    ariaLabel: `Observed and predicted shares in CS1 to CS4 by age for ${mk.label}. Fit error ${sig3(m.rmse)}.`,
+    ariaLabel: `Actual and predicted shares in CS1 to CS4 by age for ${mk.label}. Typical gap ${sig3(m.rmse * 100)} percentage points.`,
   });
-  $("#mkTable").innerHTML = `<thead><tr><th>Age band (years)</th><th>Plotted at</th><th>Bridges</th>${CS.map((c) => `<th>${c} observed</th><th>${c} model</th>`).join("")}</tr></thead><tbody>` +
+  $("#mkTable").innerHTML = `<thead><tr><th>Age band (years)</th><th>Plotted at</th><th>Bridges</th>${CS.map((c) => `<th>${c} actual</th><th>${c} predicted</th>`).join("")}</tr></thead><tbody>` +
     points.map((d) => `<tr><td>${d.label}</td><td>${d.t}</td><td>${int(d.w)}</td>${CS.map((c, k) => `<td>${p(d.obs[k])}</td><td>${p(m.x[d.t][k])}</td>`).join("")}</tr>`).join("") + "</tbody>";
 }
 $("#mkCat").addEventListener("change", (ev) => { mkCat = +ev.target.value; drawMarkov(); });
 $("#mkCsv").addEventListener("click", () => {
   if (!mk || !mk.model) return;
   const m = mk.model, CS = ["CS1", "CS2", "CS3", "CS4"];
-  const rows = [`# ${mk.label}. Prediction Method #2: CS1->CS2 from Prediction Method #1, and CS2->CS3 and CS3->CS4 constant within 20-year age groups. Fit error (weighted RMSE) ${sig3(m.rmse)}.`,
+  const rows = [`# ${mk.label}. CS Transition Modeling: CS1->CS2 from CS1 Deterioration Modeling, and CS2->CS3 and CS3->CS4 constant within 20-year age groups. Fit error (weighted RMSE) ${sig3(m.rmse)}.`,
     "section,age_category_years,cs1_to_cs2_annual,cs2_to_cs3_annual,cs3_to_cs4_annual",
     ...MK.CAT_LABELS.map((l, c) => ["tpm_by_category", l.replace("–", "-"), sig3(m.p12c[c]), sig3(m.p23c[c]), sig3(m.p34c[c])].join(",")),
     "", "section,age_years,model_share_cs1,model_share_cs2,model_share_cs3,model_share_cs4,observed_share_cs1,observed_share_cs2,observed_share_cs3,observed_share_cs4,bridges",
@@ -1767,7 +1842,7 @@ $("#mkCsv").addEventListener("click", () => {
       return ["model_by_age", a, ...r.map(sig3), ...(d ? d.obs.map(sig3) : ["", "", "", ""]), d ? d.w : ""].join(","); })];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "text/csv" }));
-  a.download = `${sel.st}_EN${sel.en}_${sel.win}_prediction_method_2.csv`; document.body.appendChild(a); a.click(); a.remove();
+  a.download = `${sel.st}_EN${sel.en}_${sel.win}_cs_transition_modeling.csv`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 let mrz = 0;
@@ -2052,14 +2127,14 @@ $("#hsCsv").addEventListener("click", () => {
 new ResizeObserver(() => { if (tab === "bridge") { cancelAnimationFrame(hsRz); hsRz = requestAnimationFrame(drawHealth); } }).observe($("#hsBox"));
 
 /* ---------- Basic Analytics (Bridge Level): health score forecast ----------
-   forecast.js does the modelling (see the notes at its top). For a state and period:
-   1. Prediction Methods #1 and #2 are fitted for every element type from data/<ST>/fit.json, the
+   forecast.js does the modeling (see the notes at its top). For a state and period:
+   1. CS1 Deterioration Modeling and CS Transition Modeling are fitted for every element type from data/<ST>/fit.json, the
       same way as in Basic Analytics (Element type level).
    2. Every element record of the bridges with a score in the period's last data year E
       (data/<ST>/loc/<EN>.json) is stepped FC.YEARS years ahead.
    The result keeps per-unit totals for every bridge and year, so new unit costs only rescore it
    (FC.stats). One forecast is kept per state and period (fcCache, the last four). */
-let fc = null, fcStats = null, fcRz = 0, fcGen = 0;
+let fc = null, fcStats = null, fcRz = 0;
 const fcCache = new Map(), FC_STOP = new Error("stopped"), fcKey = () => `${sel.st}|${sel.win}`;
 const pause = () => new Promise((r) => setTimeout(r, 0));
 async function buildForecast(st, win, h, progress, s0) {
@@ -2070,7 +2145,8 @@ async function buildForecast(st, win, h, progress, s0) {
     models[ens[i]] = FC.fitElement(fit.qty[ens[i]], s, e, WB, MK);
   }
   // element types without a unit are left out of the health score, so they are left out here too
-  const F = FC.start(h, e), todo = ens.filter((en) => h.units.indexOf(fit.unit[en]) >= 0);
+  // the main forecast also keeps 20, 30, 40 and 50 years, for each bridge's forecast in the map's hover box
+  const F = FC.start(h, e, true), todo = ens.filter((en) => h.units.indexOf(fit.unit[en]) >= 0);
   // back-check: the same forecast started at the period's first year s0, from the same records
   const B = s0 != null && s0 < e ? FC.start(h, s0) : null;
   let done = 0, next = 0;
@@ -2087,6 +2163,31 @@ async function buildForecast(st, win, h, progress, s0) {
   await Promise.all(Array.from({ length: 6 }, worker));
   return Object.assign(F, { st, win, s, h, models, back: B });
 }
+/* The forecast for a state and period, built once and shared by section 2 and the map's hover box
+   (which asks for it at either analysis level). Building stops if another state or period is
+   chosen meanwhile. The back-check always starts at the period's first year with any bridges, at
+   Alvin's request (25 Nov). */
+function forecastFor(st, win) {
+  const key = `${st}|${win}`;
+  let p = fcCache.get(key);
+  if (!p) {
+    p = healthFor(st).then((h) => {
+      const [s, e] = win.split("-").map(Number);
+      let s0 = null;
+      for (let y = Math.max(s, h.base); y <= Math.min(e, h.base + h.NY - 1) && s0 == null; y++) {
+        for (let b = 0; b < h.n; b++) if (h.S[b * h.NY + y - h.base] >= 0) { s0 = y; break; }
+      }
+      return buildForecast(st, win, h, (msg) => {
+        if (`${sel.st}|${sel.win}` !== key) throw FC_STOP; // another state or period was chosen meanwhile
+        if (fcKey() === key && sel.lvl === "bridge" && !fc) $("#fcFacts").innerHTML = `<span>${msg}…</span>`;
+      }, s0);
+    });
+    p.catch(() => fcCache.delete(key));
+    fcCache.set(key, p);
+    if (fcCache.size > 4) fcCache.delete(fcCache.keys().next().value);
+  }
+  return p;
+}
 // fills section 2 for the current state, period and costs, building the forecast first if needed
 async function renderForecast() {
   if (!hs || !sel.win || sel.lvl !== "bridge") return;
@@ -2096,20 +2197,8 @@ async function renderForecast() {
     $("#fcFind").hidden = true; $("#fcPick").hidden = true; $("#fcNote").hidden = true; $("#fcCsv").disabled = true;
     $("#fcLegend").innerHTML = ""; $("#fcBox").innerHTML = "";
     $("#fcBkCard").hidden = true; $("#fcBkLegend").innerHTML = ""; $("#fcBkBox").innerHTML = "";
-    let p = fcCache.get(key);
-    if (!p) {
-      const gen = ++fcGen, h = hs;
-      $("#fcFacts").innerHTML = "<span>Preparing the forecast…</span>";
-      // the back-check always starts at the period's first year (with any bridges), at Alvin's request (25 Nov)
-      const first = hsStats && hsStats.key === hsKey() ? hsStats.D.find((d) => d.n > 0) : null;
-      p = buildForecast(sel.st, sel.win, h, (msg) => {
-        if (gen !== fcGen) throw FC_STOP; // another state or period was chosen meanwhile
-        if (fcKey() === key) $("#fcFacts").innerHTML = `<span>${msg}…</span>`;
-      }, first ? first.y : null);
-      p.catch(() => fcCache.delete(key));
-      fcCache.set(key, p);
-      if (fcCache.size > 4) fcCache.delete(fcCache.keys().next().value);
-    }
+    $("#fcFacts").innerHTML = "<span>Preparing the forecast…</span>";
+    const p = forecastFor(sel.st, sel.win);
     let F;
     try { F = await p; } catch (e) {
       if (e !== FC_STOP && fcKey() === key) $("#fcFacts").innerHTML = `<span>The forecast could not be made (${esc(e.message)}).</span>`;
@@ -2264,7 +2353,7 @@ function drawBackcheck() {
   card.hidden = !bk || !fcStats.D[0].n;
   if (card.hidden) { box.innerHTML = ""; $("#fcBkLegend").innerHTML = ""; return; }
   const B = bk.D, a = B[0], z = B[B.length - 1], y0 = a.y, y1 = z.y;
-  $("#fcBkTitle").textContent = `Back-check: the same ${int(bk.m)} bridges, ${y0} to ${y1}`;
+  $("#fcBkTitle").textContent = `Check against past years: the same ${int(bk.m)} bridges, ${y0} to ${y1}`;
   $("#fcBkSub").textContent = `Their average predicted from ${y0} with no repairs, against their actual average.`;
   $("#fcBkLegend").innerHTML = [`<span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#0a7f86" stroke-width="2.4"/><circle cx="14" cy="6" r="3.6" fill="#0a7f86"/></svg>Actual average</span>`,
     `<span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#0a7f86" stroke-width="2.4" stroke-dasharray="7 5"/><circle cx="14" cy="6" r="3.4" fill="#fff" stroke="#0a7f86" stroke-width="2"/></svg>Predicted from ${y0}, no repairs</span>`,
@@ -2280,7 +2369,7 @@ function drawBackcheck() {
   const inset = Math.min(20, pw / ((y1 - y0 + 1) * 2));
   const x = (yr) => mL + inset + ((yr - y0) * (pw - 2 * inset)) / Math.max(1, y1 - y0);
   const y = (v) => mT + ph - ((v - yLo) / (yHi - yLo)) * ph;
-  const aria = `Back-check, the same ${int(bk.m)} bridges: predicted ${f1(z.pred)} by ${y1} with no repairs, actual ${f1(z.act)}`;
+  const aria = `Check against past years, the same ${int(bk.m)} bridges: predicted ${f1(z.pred)} by ${y1} with no repairs, actual ${f1(z.act)}`;
   let s = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${Ht}" width="${W}" height="${Ht}" role="img" aria-label="${esc(aria)}">`;
   for (let v = yLo; v <= yHi + 1e-9; v += step) s += `<line class="d-grid" x1="${mL}" x2="${W - mR}" y1="${y(v)}" y2="${y(v)}"/><text class="d-tick" x="${mL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
   s += `<line class="d-axis" x1="${mL}" x2="${W - mR}" y1="${mT + ph}" y2="${mT + ph}"/>`;
@@ -2692,8 +2781,8 @@ function drawDist() {
   $("#distGrid").hidden = !hist; $("#excCard").hidden = hist;
   // one sentence per line
   $("#distHelp").innerHTML = (hist
-    ? [`Each bar is the share of ${unit} with that much of the element in that condition state.`, "Grey bars show 0%.", "Each chart has its own scale."]
-    : [`Each line is the share of ${unit} with more than x% of the element in each condition state.`, "For example, CS3 at 10 means more than 10% in CS3."]).map((s) => `<p>${s}</p>`).join("");
+    ? [`Bars show the share of ${unit} by how much of the element sits in each CS.`, "Grey bars show 0% &amp; each chart has its own scale."]
+    : [`Each line is the share of ${unit} with more than x% of the element in each CS.`, "For example, CS3 at 10 means more than 10% in CS3."]).map((s) => `<p>${s}</p>`).join("");
   $("#distNote").textContent = byArea
     ? "Each bridge is weighted by its deck area, as in the 3D charts. A range such as >5–10% means more than 5%, up to 10%."
     : "Each bridge counts once, at its latest inspection in the period. A range such as >5–10% means more than 5%, up to 10%.";
@@ -2788,10 +2877,10 @@ document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { const 
 /* ---------- chrome ---------- */
 function renderChrome() {
   const el = stIdx && sel.en != null && sel.lvl === "element" ? stIdx.elements.find((e) => e.en === sel.en) : null;
-  const lv = sel.lvl === "bridge" && sel.win ? "Bridge level" : el && el.name;
+  const lv = sel.lvl === "bridge" && sel.win ? "Bridge analytics" : el && el.name;
   const parts = [[sel.st && nameOf(sel.st), "state"], [sel.win && sel.win.replace("-", "–"), "years"], [lv, "profile"]].filter((p) => p[0]);
   $("#topCrumbs").innerHTML = parts.map(([t, go]) => `<button data-go="${go}">${esc(t)}</button>`).join('<span aria-hidden="true">/</span>');
-  document.title = lv ? `${lv}, ${nameOf(sel.st)} ${sel.win} | Bridge Deterioration Model` : "Bridge Deterioration Model | Bentley Systems";
+  document.title = lv ? `${lv}, ${nameOf(sel.st)} ${sel.win} | Bridge Deterioration Modeling` : "Bridge Deterioration Modeling | Bentley Systems";
 }
 function jump(q) { requestAnimationFrame(() => { const el = $(q); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 76 }); }); }
 // links: #/TX/2016-2025 (no level yet), #/TX/2016-2025/element (no element type yet),
@@ -2807,8 +2896,29 @@ function writeHash() {
    Its age band and the age filter of "Bridges by condition-state range" (distAge) follow each other. */
 const bmap = window.BridgeMap && window.L ? BridgeMap.create({
   el: $("#bridgeMap"), load: getJSON, fmt: { int, sig3, esc }, ageLabel: (u) => BINS.age[u].label,
-  // health score for the hover box: the bridge's latest data year in the selected period
-  health: (st) => healthFor(st).then((h) => (row, s, e) => healthAt(h, row, s, e)),
+  // for the hover box (both levels): the bridge's score in its latest data year of the period, and
+  // its score in every year from s to e (null for a year without data). Scores carry the visitor's
+  // unit costs.
+  health: (st) => healthFor(st).then((h) => ({
+    at: (row, s, e) => healthAt(h, row, s, e),
+    hist: (row, s, e) => {
+      if (h.ver !== costVer) healthScores(h);
+      const b = h.of.get(row); if (b == null) return null;
+      const r = [];
+      for (let y = s; y <= e; y++) { const x = y >= h.base && y < h.base + h.NY ? h.S[b * h.NY + y - h.base] : -1; r.push(x >= 0 ? x / 10 : null); }
+      return r;
+    },
+  })),
+  // the bridge's own forecast for the hover box: its score in the period's last year E and at 10,
+  // 20, 30, 40 and 50 years, with no repairs and the visitor's unit costs. null when the bridge has
+  // no score in E. Uses the same forecast as section 2 (forecastFor).
+  forecast: (st, s, e) => forecastFor(st, `${s}-${e}`).then((F) => (row) => {
+    const h = F.h, b = h.of.get(row), j = b == null ? -1 : F.idx[b];
+    if (j < 0) return null;
+    if (h.ver !== costVer) healthScores(h);
+    const v = FC.bridge(F, h, j, costs || h.cost, new Float64Array(F.S));
+    return { E: F.E, pts: F.H.map((k, i) => ({ k, y: F.E + k, v: v[i] })).filter((d) => d.k % 10 === 0) };
+  }),
   // bridge level map: every bridge with a score in period [s, e], at its latest score year
   bridgeScores: (st, s, e) => healthFor(st).then((h) => {
     const out = [], y1 = Math.min(e, h.base + h.NY - 1), y0 = Math.max(s, h.base);
