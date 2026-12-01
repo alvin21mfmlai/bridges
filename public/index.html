@@ -1752,7 +1752,7 @@ $("#wbCsv").addEventListener("click", () => {
   const rows = [
     `# ${wb.label}. CS1 Deterioration Modeling, S(t) = exp(-(t/eta)^beta)` + (fitOk ? `: beta=${sig3(m.beta)}, eta=${sig3(m.eta)} years, median=${sig3(m.median)} years, mean=${sig3(m.mean)} years, weighted RMSE=${sig3(m.rmse)}` : ": not fitted"),
     `age_band_years,plotted_age_years,bridges,cs1_quantity_${wb.unit.replace(/\s+/g, "_")},total_quantity,observed_share_cs1,predicted_share_cs1`,
-    ...wb.points.map((d) => [d.label.replace("–", "-"), d.t, d.w, d.q1, d.tot, sig3(d.p), fitOk ? sig3(WB.S(d.t, m.beta, m.eta)) : ""].join(",")),
+    ...wb.points.map((d) => [csvRange(d.label), d.t, d.w, d.q1, d.tot, sig3(d.p), fitOk ? sig3(WB.S(d.t, m.beta, m.eta)) : ""].join(",")),
   ];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "text/csv" }));
@@ -1845,7 +1845,7 @@ $("#mkCsv").addEventListener("click", () => {
   const m = mk.model, CS = ["CS1", "CS2", "CS3", "CS4"];
   const rows = [`# ${mk.label}. CS Transition Modeling: CS1->CS2 from CS1 Deterioration Modeling, and CS2->CS3 and CS3->CS4 constant within 20-year age groups. Fit error (weighted RMSE) ${sig3(m.rmse)}.`,
     "section,age_category_years,cs1_to_cs2_annual,cs2_to_cs3_annual,cs3_to_cs4_annual",
-    ...MK.CAT_LABELS.map((l, c) => ["tpm_by_category", l.replace("–", "-"), sig3(m.p12c[c]), sig3(m.p23c[c]), sig3(m.p34c[c])].join(",")),
+    ...MK.CAT_LABELS.map((l, c) => ["tpm_by_category", csvRange(l), sig3(m.p12c[c]), sig3(m.p23c[c]), sig3(m.p34c[c])].join(",")),
     "", "section,age_years,model_share_cs1,model_share_cs2,model_share_cs3,model_share_cs4,observed_share_cs1,observed_share_cs2,observed_share_cs3,observed_share_cs4,bridges",
     ...m.x.map((r, a) => { const d = mk.points.find((q) => q.t === a);
       return ["model_by_age", a, ...r.map(sig3), ...(d ? d.obs.map(sig3) : ["", "", "", ""]), d ? d.w : ""].join(","); })];
@@ -2638,6 +2638,8 @@ $("#b3Grid").addEventListener("mousemove", (ev) => {
 });
 $("#b3Grid").addEventListener("mouseleave", () => { b3Band(null); hideTip(); });
 $("#b3Grid").addEventListener("click", (ev) => { const g = ev.target.closest(".bar3d"); if (g) { b3Band(+g.dataset.u); const r = g.getBoundingClientRect(); showTip(g.dataset.tip, r.left + r.width / 2, r.top); } });
+// ranges in CSV files are written "1 to 5", not "1-5": Excel opens "1-5", "6-10" or "1-20" as dates
+function csvRange(label) { return String(label).replace("–", " to "); }
 function csvDownload(rows, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "text/csv" }));
@@ -2649,14 +2651,14 @@ $("#baCsv").addEventListener("click", () => {
   if (!ha || !ha.counted) return;
   const r = (v) => (v == null ? "" : v.toFixed(1));
   const rows = ["state,data_year,age_band_years,bridges,average_pct,p05_pct,p25_pct,median_pct,p75_pct"];
-  ha.bands.forEach((b) => rows.push([sel.st, ha.E, BINS.age[b.u].label.replace("–", "-"), b.n, r(b.mean), r(b.p05), r(b.p25), r(b.p50), r(b.p75)].join(",")));
+  ha.bands.forEach((b) => rows.push([sel.st, ha.E, csvRange(BINS.age[b.u].label), b.n, r(b.mean), r(b.p05), r(b.p25), r(b.p50), r(b.p75)].join(",")));
   csvDownload(rows, `${sel.st}_${sel.win}_health_by_age.csv`);
 });
 // CSV: one row per age band and score band with bridges in it
 $("#b3Csv").addEventListener("click", () => {
   if (!ha || !ha.counted) return;
   const rows = ["state,data_year,age_band_years,health_score_band,bridges,share_of_age_band_pct,share_of_all_bridges_pct"];
-  ha.bands.forEach((b) => { for (let v = 0; v < ha.NV; v++) { const k = ha.cells[b.u * ha.NV + v]; if (k) rows.push([sel.st, ha.E, BINS.age[b.u].label.replace("–", "-"), `"${BHI_BINS[v].label}"`, k, ((k / b.n) * 100).toFixed(2), ((k / ha.counted) * 100).toFixed(2)].join(",")); } });
+  ha.bands.forEach((b) => { for (let v = 0; v < ha.NV; v++) { const k = ha.cells[b.u * ha.NV + v]; if (k) rows.push([sel.st, ha.E, csvRange(BINS.age[b.u].label), `"${BHI_BINS[v].label}"`, k, ((k / b.n) * 100).toFixed(2), ((k / ha.counted) * 100).toFixed(2)].join(",")); } });
   csvDownload(rows, `${sel.st}_${sel.win}_health_by_age_3d.csv`);
 });
 new ResizeObserver(() => { if (tab === "bridge") { cancelAnimationFrame(baRz); baRz = requestAnimationFrame(drawAgeAvg); } }).observe($("#baBox"));
@@ -2738,7 +2740,7 @@ $("#profGrid").addEventListener("click", (ev) => { const g = ev.target.closest("
 $("#profCsv").addEventListener("click", () => {
   if (!prof || !prof.w.bridges) return;
   const rows = ["state,element_number,element_name,period,condition_state,age_band_years,cs_percent_band,deck_area_sqft,bridges,share_of_total_deck_area_pct,share_of_age_band_pct"];
-  prof.cells.forEach((cs, k) => cs.forEach((c) => rows.push([sel.st, sel.en, `"${elData.name.replace(/"/g, '""')}"`, sel.win, CSN[k], BINS.age[c.u].label.replace("–", "-"), BINS.cs[c.v].label.replace("–", "-"), c.area, c.n, sig3(c.pTot), sig3(c.pBand)].join(","))));
+  prof.cells.forEach((cs, k) => cs.forEach((c) => rows.push([sel.st, sel.en, `"${elData.name.replace(/"/g, '""')}"`, sel.win, CSN[k], csvRange(BINS.age[c.u].label), csvRange(BINS.cs[c.v].label), c.area, c.n, sig3(c.pTot), sig3(c.pBand)].join(","))));
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "text/csv" }));
   a.download = `${sel.st}_EN${sel.en}_${sel.win}_profile.csv`; document.body.appendChild(a); a.click(); a.remove();
@@ -2843,14 +2845,14 @@ $("#distGrid").addEventListener("mouseleave", hideTip);
 $("#distGrid").addEventListener("click", (ev) => { const g = ev.target.closest(".d-bar"); if (g) { const r = g.getBoundingClientRect(); showTip(g.dataset.tip, r.left + r.width / 2, r.top); } });
 $("#distCsv").addEventListener("click", () => {
   const D = buildDist(); if (!D || !D.totN) return;
-  const age = distAge === "all" ? "all" : BINS.age[+distAge].label.replace("–", "-");
+  const age = distAge === "all" ? "all" : csvRange(BINS.age[+distAge].label);
   const rows = ["state,element_number,element_name,period,age_band_years,condition_state,cs_range,bridges,share_of_bridges_pct,deck_area_sqft,share_of_deck_area_pct,bridges_more_than_range_start_pct,deck_area_more_than_range_start_pct"];
   for (let k = 0; k < 4; k++) {
     const mN = moreThan(D.n[k], D.totN), mA = moreThan(D.area[k], D.totA);
     for (let r = 0; r < 21; r++) {
       // "more than" uses the range's lower bound: >0–5% → more than 0%, >5–10% → more than 5% …
       const more = r === 0 ? ["", ""] : [sig3(mN[r - 1]), sig3(mA[r - 1])];
-      rows.push([sel.st, sel.en, `"${elData.name.replace(/"/g, '""')}"`, sel.win, age, CSN[k], RANGE_LABEL[r].replace("–", "-").replace(">", "gt "), D.n[k][r], sig3((D.n[k][r] / D.totN) * 100), D.area[k][r], sig3(D.totA ? (D.area[k][r] / D.totA) * 100 : 0), ...more].join(","));
+      rows.push([sel.st, sel.en, `"${elData.name.replace(/"/g, '""')}"`, sel.win, age, CSN[k], csvRange(RANGE_LABEL[r]).replace(">", "gt "), D.n[k][r], sig3((D.n[k][r] / D.totN) * 100), D.area[k][r], sig3(D.totA ? (D.area[k][r] / D.totA) * 100 : 0), ...more].join(","));
     }
   }
   const a = document.createElement("a");
