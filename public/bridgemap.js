@@ -1,24 +1,14 @@
-/* Bridge locations map (top of step 4), on a GIS basemap (Leaflet). It has two levels, matching
-   step 3:
-     element type level  one dot per bridge that has the selected element in the period, coloured
-                         by condition, bridge age or one colour (Location)
-     bridge level        one dot per bridge with a health score in the period (opts.bridgeScores),
-                         coloured by health score, bridge age or one colour (Location)
-
-   Data, both from scripts/prepare_nbi.py run with the NBI inventory folder:
-     data/<ST>/bridges.json(.gz)   every bridge's position (id, lat, lon ×1e5, year masks)
-     data/<ST>/loc/<EN>.json(.gz)  the bridges with that element and their record per data year
-   A bridge is shown at its latest record inside the period, and left out for the same reasons
-   as in the charts, so the count matches the figures above the charts.
-   At element type level the hover box also shows the selected element's score (from its CS
-   shares) and the bridge's health score over all its element types (data/<ST>/health.json,
-   through opts.health) for its latest data year in the period, once the scores have loaded.
-   At bridge level each dot is at the bridge's latest score year in the period, and the hover box
-   shows that score.
-
-   Settings (basemap key, credits, state border) are in mapconfig.js, which loads before this
-   file. With a CARTO basemaps key the map uses the light grey Positron map; without one it uses
-   OpenStreetMap's standard tiles, which are fine for testing but not for heavy use. */
+/* Bridge locations map (step 4) on a Leaflet basemap, at the two levels of step 3:
+     element type level  one dot per bridge with the selected element in the period (colour: condition, age or one colour)
+     bridge level        one dot per bridge with a health score in the period (colour: BHI, age or one colour)
+   Data (scripts/prepare_nbi.py with the NBI inventory folder):
+     data/<ST>/bridges.json   every bridge's position (id, lat, lon ×1e5, year masks)
+     data/<ST>/loc/<EN>.json  bridges with that element & their record per data year
+   Each bridge sits at its latest record in the period & is left out for the same reasons as the charts
+   (counts match the figures above them). Hover box: the bridge's facts, its health score chart (period +
+   forecast) &, at element type level, the element's own score.
+   Settings (basemap key, credits, state border): mapconfig.js. CARTO key → light grey Positron map,
+   none → OpenStreetMap tiles (fine for testing, not for heavy use). */
 (function (root) {
   const CFG = Object.assign({ cartoKey: "", credits: "full", stateOutline: true }, root.MAP_CONFIG || {});
   const CARTO_KEY = String(CFG.cartoKey || "").trim();
@@ -37,22 +27,22 @@
   const AGE_MIN = 1, AGE_MAX = 100;
   const OTHER = "#8a52c9"; // other bridges (purple)
   const EXCL = ["", "no_quantity", "quantity_check", "no_deck_area", "no_age"];
-  // colours: condition uses the site's CS colours; age uses five 20-year groups (light to dark)
+  // colours: condition = the site's CS colours, age = five 20-year groups (light to dark)
   const COND = [{ c: "#2e8540", label: "None" }, { c: "#c99a06", label: "Above 0% to 5%" }, { c: "#c4302b", label: "Above 5%" }];
-  // the last two groups only occur at bridge level, which keeps every bridge with a score
+  // last two groups only at bridge level (keeps every bridge with a score)
   const AGEC = [{ c: "#c6dbef", label: "1–20 years" }, { c: "#85b7eb", label: "21–40 years" }, { c: "#378add", label: "41–60 years" },
     { c: "#185fa5", label: "61–80 years" }, { c: "#0c2f5c", label: "81–100 years" },
     { c: "#4a5560", label: "Over 100 years", extra: true }, { c: "#c3c9ce", label: "Year built unknown", extra: true }];
   const ONE = "#0071b8";
   const CS_COLORS = ["#2e8540", "#c99a06", "#e0702a", "#c4302b"]; // CS1 to CS4, as in the charts
-  // bridge health score bands, in the CS1 to CS4 colours (most bridges score high, so the bands are finer at the top)
+  // BHI bands in the CS1–CS4 colours (finer at the top, where most bridges score)
   const BHI = [{ c: CS_COLORS[0], label: "95% or more" }, { c: CS_COLORS[1], label: "85% to below 95%" },
     { c: CS_COLORS[2], label: "70% to below 85%" }, { c: CS_COLORS[3], label: "Below 70%" }];
-  // the element's quantity is labelled by its unit: a length, an area or a count
+  // element quantity labelled by its unit: length, area or count
   const QTY_LABEL = { "ft": "Length", "sq ft": "Area", "each": "Count" };
 
   function decodeLoc(d) {
-    // rows are delta-encoded; runs are listed bridge by bridge in columns
+    // rows delta-encoded, runs listed bridge by bridge in columns
     const rows = new Int32Array(d.row.length);
     let acc = 0;
     for (let i = 0; i < d.row.length; i++) { acc += d.row[i]; rows[i] = acc; }
@@ -61,7 +51,7 @@
     return { base: d.base, rows, start, yy: d.yy, yb: d.yb, q: d.q, s1: d.s1, s2: d.s2, s3: d.s3, ex: d.ex };
   }
 
-  // Bridges with the element in period [s, e]: latest record up to e, kept if its year is >= s.
+  // bridges with the element in period [s, e]: latest record up to e, kept if its year ≥ s
   function pick(L, B, s, e) {
     const out = [], excluded = {};
     let noPos = 0;
@@ -104,16 +94,13 @@
   const ageClass = (p) => (p.age == null || p.age < 0 ? 6 : p.age > AGE_MAX ? 5 : Math.min(4, Math.max(0, Math.floor((p.age - 1) / 20))));
   const ageBand = (age) => Math.floor((age - AGE_MIN) / 5);
 
-  /* Chart of one bridge's health score (BHI) by year, for the hover box and the pinned box at both
-     levels. vals[k] is the score in year s + k of the period chosen in step 2 (null for a year
-     without data). fc is the bridge's forecast: { state: "ready" | "loading" | "none" | "failed",
-     data: { E, pts: [{ k, y, v }] } } with k = 0 (its score in E) and 10, 20, 30, 40, 50 years.
-     o = { W, Hbase, live, hint }: width, plot height, live = the pinned box (pointing at the chart
-     shows each year's score, and a table lists them all), hint = a line saying how to see them.
-     The period's years sit one step apart. The forecast sits to the right of a break, its five
-     points one step apart too (so a step there is 10 years), in a lightly shaded zone, dashed with
-     open dots. The background shows the map's BHI bands in their colours, a missing year breaks the
-     line, and the first, last and 50-year scores are written next to their dots. */
+  /* One bridge's BHI by year (hover & pinned box, both levels).
+     vals[k]: score in year s + k of the step 2 period (null = no data). fc: the bridge's forecast
+     { state: "ready" | "loading" | "none" | "failed", data: { E, pts: [{ k, y, v }] } }, k = 0 (score in E), 10 … 50.
+     o = { W, Hbase, live, hint }: width, plot height, live = pinned box (pointer readout + table),
+     hint = how-to line. Period years one step apart, then a break & the 5 forecast points (a step = 10
+     years) in a shaded zone, dashed with open dots. Background: the map's BHI bands. A missing year
+     breaks the line. First, last & 50-year scores written by their dots. */
   const BANDS = [[95, 100.01], [85, 95], [70, 85], [0, 70]];
   const bandOf = (v) => (v >= 95 ? 0 : v >= 85 ? 1 : v >= 70 ? 2 : 3);
   function histChart(vals, s, e, latest, fc, o) {
@@ -135,7 +122,7 @@
     const f1 = (v) => v.toFixed(1), r1 = (v) => Math.round(v * 10) / 10;
     const aria = `Bridge health score by data year, ${s} to ${e}: ${pts.map((d) => `${d.y} ${f1(d.v)}%`).join(", ")}` +
       (fp.length ? `. Forecast with no repairs: ${fp.map((d) => `${d.y} ${f1(d.v)}%`).join(", ")}` : "");
-    // the pinned box reads each slot's year and score where the pointer is (wireCharts)
+    // pinned box reads each slot's year & score at the pointer (wireCharts)
     const slots = vals.map((v, k) => ({ x: r1(xh(s + k)), cy: v == null ? null : r1(y(v)), y: s + k, v, f: 0 }))
       .concat(fp.map((d, i) => ({ x: r1(xf(i)), cy: r1(y(d.v)), y: d.y, v: d.v, f: 1 })));
     let g = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}"` +
@@ -148,12 +135,12 @@
       const zx = X(n + GAP / 2);
       g += `<rect x="${zx.toFixed(1)}" y="${mT}" width="${(mL + pw - zx).toFixed(1)}" height="${ph}" fill="#1d3047" fill-opacity=".05"/>`;
       g += `<line class="bmh-sep" x1="${zx.toFixed(1)}" x2="${zx.toFixed(1)}" y1="${mT}" y2="${mT + ph}"/>`;
-      // break marks on the axis: the step changes from 1 year to 10 years here
+      // axis break: the step changes from 1 to 10 years here
       g += `<path class="bmh-brk" d="M${(zx - 4).toFixed(1)} ${mT + ph + 3}l3 -6M${(zx + 1).toFixed(1)} ${mT + ph + 3}l3 -6"/>`;
     }
     if (zone) g += `<text class="bmh-zone" x="${W - 2}" y="12" text-anchor="end">${zone}</text>`;
     for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g += `<line class="bmh-grid" x1="${mL}" x2="${mL + pw}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="bmh-tick" x="${mL - 5}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${v}</text>`;
-    // year labels about 28 px apart: every k-th year of the period, and the forecast years
+    // year labels ~28 px apart: every k-th year of the period, plus the forecast years
     const room = 28, ev = U ? [1, 2, 3, 4, 5].find((k) => n % k === 0 && k * dx >= room) || Math.ceil(room / dx) : 1;
     for (let yr = s; yr <= e; yr++) {
       g += `<line class="bmh-grid" x1="${xh(yr).toFixed(1)}" x2="${xh(yr).toFixed(1)}" y1="${mT + ph}" y2="${mT + ph + 3}"/>`;
@@ -166,7 +153,7 @@
         if (i % fk === 0) g += `<text class="bmh-tick" x="${xf(i).toFixed(1)}" y="${H - 4}" text-anchor="middle">${d.y}</text>`;
       });
     }
-    // the period: line segments between consecutive years with data (a missing year breaks the line)
+    // period: segments between consecutive years with data (a missing year breaks the line)
     let path = "";
     pts.forEach((d, k) => { path += `${k && pts[k - 1].y === d.y - 1 ? "L" : "M"}${xh(d.y).toFixed(1)} ${y(d.v).toFixed(1)}`; });
     g += `<path class="bmh-line" d="${path}"/>`;
@@ -177,17 +164,15 @@
       g += `<circle cx="${xh(d.y).toFixed(1)}" cy="${y(d.v).toFixed(1)}" r="${last ? 4.2 : 3.3}" fill="${CS_COLORS[bandOf(d.v)]}" stroke="${last ? "#1d3047" : "#fff"}" stroke-width="${last ? 1.6 : 1}"/>`;
     });
     fp.forEach((d, i) => { g += `<circle cx="${xf(i).toFixed(1)}" cy="${y(d.v).toFixed(1)}" r="3.4" fill="#fff" stroke="${CS_COLORS[bandOf(d.v)]}" stroke-width="1.9"/>`; });
-    // labels: the first score above or below its dot, away from the line. The last score to the
-    // right of its dot, or above or below it when the forecast carries on to the right, where the
-    // 50-year score goes instead.
+    // labels: first score above/below its dot (away from the line), last score right of its dot,
+    // or above/below it when the forecast carries on (the 50-year score goes on the right)
     const a = pts[0], z = pts[pts.length - 1];
     const vlab = (x, yy, v, anchor = "middle") => `<text class="bmh-val" x="${x.toFixed(1)}" y="${yy.toFixed(1)}" text-anchor="${anchor}">${f1(v)}</text>`;
     const side = (d, nextV) => { const dy = y(d.v), above = dy - 8, below = dy + 15; return (nextV <= d.v && above >= mT + 8) || below > mT + ph - 1 ? above : below; };
-    // the first score to the left of its dot when there is room (no earlier year with data)
+    // first score left of its dot when there's room (no earlier year with data)
     if (a !== z) g += xh(a.y) - mL >= 30 ? vlab(xh(a.y) - 7, y(a.v) + 4, a.v, "end") : vlab(Math.max(mL + 14, xh(a.y)), side(a, pts[1].v), a.v);
     if (fp.length) {
-      // the last score above-right of its dot (or below-right when the forecast rises), clear of
-      // the line coming in from the left
+      // last score above-right of its dot (below-right if the forecast rises), clear of the incoming line
       const zy = y(z.v), up = fp[0].v <= z.v ? (zy - 8 >= mT + 8 ? zy - 8 : zy + 15) : zy + 15 <= mT + ph - 1 ? zy + 15 : zy - 8;
       g += vlab(xh(z.y) + 6, up, z.v, "start");
       const L = fp[fp.length - 1];
@@ -198,7 +183,7 @@
     const miss = vals.map((v, k) => (v == null ? s + k : null)).filter((v) => v != null);
     const note = !miss.length ? "" : miss.length <= 3 ? `No data in ${miss.join(", ").replace(/, (\d+)$/, " and $1")}` : `Data for ${pts.length} of the ${n + 1} years`;
     const hint = o.live ? "Point at the chart to read each year's score." : o.hint ? "Click the dot to keep this box open & read each year's score." : "";
-    // pinned box: every score in a table, the period on the left and the forecast on the right
+    // pinned box: every score in a table (period left, forecast right)
     let tbl = "";
     if (o.live) {
       const rows = Math.max(vals.length, fp.length);
@@ -213,8 +198,8 @@
     const notes = [note, hint].filter(Boolean).map((t) => `<span class="n">${t}</span>`).join("");
     return `<div class="bm-hist"><span class="k">Bridge health score by year</span>${g}${notes}${tbl}</div>`;
   }
-  /* pinned box: pointing at the chart (or tapping it) shows that year's score at the top of the
-     chart, with a guide line and a ring on the dot */
+  /* pinned box: pointing at (or tapping) the chart shows that year's score on top, with a guide line
+     & a ring on the dot */
   function wireCharts(box) {
     if (!box) return;
     box.querySelectorAll("svg.bmh-live").forEach((svg) => {
@@ -236,7 +221,7 @@
       const hide = () => { guide.style.visibility = ring.style.visibility = rd.style.visibility = "hidden"; };
       svg.addEventListener("pointermove", show);
       svg.addEventListener("pointerdown", show);
-      // a finger lifting fires pointerleave too, so on touch the reading stays until the next tap
+      // a lifting finger fires pointerleave too, so on touch the reading stays until the next tap
       svg.addEventListener("pointerleave", (ev) => { if (ev.pointerType !== "touch") hide(); });
     });
   }
@@ -251,9 +236,9 @@
     let health = null;
     // the bridges' own forecasts for the hover box: { key, state, fn(row) } from opts.forecast
     let fcast = null, openTip = null, pinned = null;
-    // pixels taken off the hover box's chart so the whole box fits the part of the map in view
+    // px taken off the hover chart so the whole box fits the map part in view
     let tipShrink = 0;
-    // colour choice kept per level: element type level starts on Condition, bridge level on BHI
+    // colour choice per level: Condition at element type level, BHI at bridge level
     const ui = { colour: "cond", colourBy: { element: "cond", bridge: "bhi" }, others: false, age: "all", hide: new Set() };
     const isBridge = () => cur.level === "bridge";
     const keyOf = (c) => `${c.st}/${c.level === "bridge" ? "bridge" : c.en}/${c.s}-${c.e}`;
@@ -270,11 +255,11 @@
       base = root.L.tileLayer(bm.url, bm.opts).addTo(map);
       base.on("tileerror", () => { tileErrors++; noteTiles(); });
       base.on("tileload", () => { tileLoads++; noteTiles(); });
-      // the grey "other bridges" sit in their own pane below the dots and ignore the mouse,
+      // grey "other bridges" in their own pane below the dots, ignoring the mouse,
       // so hovering always reaches the coloured dots
       const pane = map.createPane("bmOthers");
       pane.style.zIndex = 350; pane.style.pointerEvents = "none";
-      // the state border likewise, so it never covers the dots whenever it is drawn
+      // state border likewise, so it never covers the dots
       const opane = map.createPane("bmOutline");
       opane.style.zIndex = 340; opane.style.pointerEvents = "none";
       outlineRenderer = root.L.canvas({ padding: 0.3, pane: "bmOutline" });
@@ -296,11 +281,11 @@
       });
       new Reset().addTo(map);
       map.on("popupclose", clearPin);
-      // wheel zoom only after the map is clicked, so the page still scrolls normally
+      // wheel zoom only after a click on the map, so the page still scrolls
       map.on("click focus", () => map.scrollWheelZoom.enable());
       map.getContainer().addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
     }
-    // credits folded into a small (i) button; a click opens or closes them, links still work
+    // credits folded into a small (i) button (click to open or close, links still work)
     function compactCredits(box) {
       $(".bm-map").classList.add("bm-compact");
       box.setAttribute("role", "button"); box.setAttribute("tabindex", "0");
@@ -319,7 +304,7 @@
     function noteTiles() {
       const n = $(".bm-tilenote");
       n.hidden = !tilesFailed();
-      // without a basemap the state border is the only reference, so draw it then
+      // no basemap: the state border is the only reference, so draw it
       if (tilesFailed() && outlineLayer && !map.hasLayer(outlineLayer)) outlineLayer.addTo(map);
     }
     async function loadOutline(st) {
@@ -327,7 +312,7 @@
         if (!states) states = await load("geo/states.json");
         const f = states.features.find((x) => x.properties.st === st);
         if (outlineLayer) outlineLayer.remove();
-        // the border is always loaded, as it sets the view of the whole state; drawn only if asked
+        // border always loaded (it sets the state view), drawn only if asked
         outlineLayer = f ? root.L.geoJSON(f, { interactive: false, renderer: outlineRenderer, pane: "bmOutline", style: { color: "#5b6670", weight: 1.2, fill: false } }) : null;
         if (outlineLayer && (CFG.stateOutline || tilesFailed())) outlineLayer.addTo(map);
       } catch (e) { outlineLayer = null; }
@@ -345,11 +330,11 @@
       if (ui.colour === "age") return AGEC[ageClass(p)].c;
       return ONE;
     }
-    // dot size follows the zoom: small dots without an outline at state zoom, so crowded areas show
-    // their real mix of colours, growing as the map zooms in
+    // dot size follows the zoom: small & no outline at state zoom (crowded areas show their real colour mix),
+    // growing as the map zooms in
     const dotR = () => { const z = map ? map.getZoom() : 6; return z < 6 ? 1.6 : z < 7 ? 2 : z < 8 ? 2.6 : z < 9 ? 3.1 : 3.6; };
     const dotW = () => (map && map.getZoom() >= 8 ? 0.6 : 0);
-    // class of a dot for the current colour, and the legend groups switched off by a click
+    // a dot's class for the current colour, & legend groups switched off by a click
     const classOf = () => (ui.colour === "cond" ? condClass : ui.colour === "bhi" ? bhiClass : ui.colour === "age" ? ageClass : () => 0);
     function shown() {
       if (!picked) return [];
@@ -357,8 +342,8 @@
     }
     const scoreRow = (k, v, note) => `<span class="k">${k}:</span><span class="v">${v.toFixed(1)}%</span><span class="n">${note}</span>`;
     const posOf = (r) => `${(B.lat[r] / 1e5).toFixed(4)}, ${(B.lon[r] / 1e5).toFixed(4)}`; // 4 decimals: about 10 m
-    // hover box at bridge level: the bridge's facts, its health score with a bar in its band colour,
-    // then the total quantity of its elements in each unit (0 when it has none in that unit)
+    // bridge level hover box: the bridge's facts, its health score with a bar in its band colour,
+    // then the total quantity of its elements per unit (0 if none)
     function tipBridge(p, pin) {
       const row = (k, v) => `<span class="k">${k}:</span><span>${v}</span>`, q = p.q;
       return `<b>Structure ${fmt.esc(B.id[p.row])}</b>` +
@@ -369,7 +354,7 @@
         `<div class="bm-kv bm-score bm-qty">${row("Total sq ft", fmt.int(q[0]))}${row("Total ft", fmt.int(q[1]))}${row("Total units (each)", fmt.int(q[2]))}` +
         `<span class="n">Elements counted in the health score, ${p.year} data</span></div>`;
     }
-    // hover box (and pinned popup) for one bridge: its facts, then the condition bar and CS shares
+    // hover box (& pinned popup) for one bridge: its facts, then the condition bar & CS shares
     function tipHtml(p, pin = false) {
       if (isBridge()) return tipBridge(p, pin);
       const id = B.id[p.row];
@@ -380,9 +365,9 @@
       const pos = posOf(p.row);
       const row = (k, v) => `<span class="k">${k}:</span><span>${v}</span>`;
       const score = scoreRow;
-      // element score: the selected element only, from the CS shares listed below (shares are in 0.1%)
+      // element score: the selected element only, from its CS shares below (in 0.1%)
       const es = (p.s[0] + 0.67 * p.s[1] + 0.33 * p.s[2]) / 10;
-      // bridge health score: the average over every element type on the bridge, in its latest data year of the period
+      // bridge health score: average over every element type on the bridge, latest data year of the period
       const hv = health && health.st === cur.st ? health.at(p.row, cur.s, cur.e) : null;
       return `<b>Structure ${fmt.esc(id)}</b>` +
         `<div class="bm-kv">${row("Built year", p.yb)}${row("Age", `${p.age} years (${p.year} record)`)}${row(qLabel, `${cur.unit === "each" ? fmt.int(Math.round(p.q)) : fmt.sig3(p.q)}${unit}`)}${row("Lat, Long", pos)}</div>` +
@@ -391,8 +376,8 @@
         `<div class="bm-kv bm-cs">${p.s.map((v, k) => row(`<i style="background:${CS_COLORS[k]}"></i>CS${k + 1}`, pc(v))).join("")}</div>` +
         (hv ? chartFor(p.row, hv.y, pin) : "");
     }
-    // the bridge health score chart for one bridge (both levels): its score in each year of the
-    // period and, once the state's forecast is ready, its forecast at 10 to 50 years
+    // health score chart for one bridge (both levels): each year of the period &, once the state's
+    // forecast is ready, its forecast at 10 to 50 years
     function chartFor(row, latest, pin) {
       if (!health || health.st !== cur.st) return "";
       const vals = health.hist(row, cur.s, cur.e); if (!vals) return "";
@@ -400,16 +385,15 @@
       const ok = fcast && fcast.key === fcKeyOf() ? fcast : null;
       const d = ok && ok.state === "ready" ? ok.fn(row) : null;
       const fc = !ok ? { state: "loading" } : ok.state !== "ready" ? { state: ok.state } : d ? { state: "ready", data: d } : { state: "none" };
-      // 318 px wide (the box is 340 px), narrower in a phone's pinned box. Shorter on a tablet's
-      // 420 px map, where the hover box would not fit otherwise.
+      // 318 px wide (box 340 px), narrower in a phone's pinned box. Shorter on a tablet's 420 px map,
+      // where the hover box wouldn't fit otherwise.
       const sz = map ? map.getSize() : { x: 900, y: 520 }, big = sz.y >= 480;
-      // The pinned box scrolls on a small map, so its chart keeps a good height there too.
+      // The pinned box scrolls on a small map, so its chart keeps a good height.
       const Hb = pin ? (big ? 132 : 120) : Math.max(70, (big ? 132 : 70) - tipShrink);
       return histChart(vals, cur.s, cur.e, latest, fc, { W: Math.max(220, Math.min(318, sz.x - 64)), Hbase: Hb, live: !!pin, hint: !pin && big });
     }
     const fcKeyOf = () => `${cur.st}|${cur.s}|${cur.e}`;
-    // asks once per state and period for the forecast. When it arrives, an open hover box or pinned
-    // box is drawn again so it shows the forecast.
+    // asks once per state & period for the forecast, then redraws an open hover or pinned box with it
     function ensureForecast() {
       if (!opts.forecast || !cur.st) return;
       const key = fcKeyOf();
@@ -422,19 +406,17 @@
       if (openTip && openTip.t.isOpen()) { openTip.t.update(); placeTip(openTip.m, openTip.t); }
       if (pinned && map && map._popup && map._popup.isOpen()) { map._popup.setContent(tipHtml(pinned, true)); wireCharts(map._popup.getElement()); }
     }
-    // the part of the map in view: below the page's sticky header and above the bottom of the
-    // window. The hover box can't scroll (it closes when the pointer leaves the dot), so it must fit
-    // there. A map mostly out of view uses the whole map.
+    // map part in view: below the sticky header & above the window bottom. The hover box can't scroll
+    // (it closes when the pointer leaves the dot), so it must fit there. Mostly out of view: whole map.
     function viewBand(sz) {
       const r = map.getContainer().getBoundingClientRect(), hd = root.document.querySelector("header.top");
       const hb = hd && /sticky|fixed/.test(root.getComputedStyle(hd).position) ? hd.getBoundingClientRect().bottom : 0;
       const top = Math.max(0, hb - r.top), bot = Math.min(sz.y, root.innerHeight - r.top);
       return bot - top >= 160 ? { top, bot } : { top: 0, bot: sz.y };
     }
-    // the hover box goes above the dot as before when it fits. Otherwise (the bridge level box is
-    // about 470 px tall) it goes beside the dot, moved up or down to stay inside the map in view,
-    // since the map clips anything outside its frame. A box taller than the space in view is drawn
-    // again with a shorter chart, and if it still doesn't fit its top (the bridge's name) shows.
+    // hover box above the dot when it fits, else beside it, shifted to stay in the map part in view
+    // (the map clips anything outside its frame). Too tall: redrawn with a shorter chart, and if it
+    // still doesn't fit, its top (the bridge's name) shows.
     function placeTip(m, t) {
       let box = t.getElement(); if (!box || !map) return;
       box.classList.remove("bm-tip-free");
@@ -458,9 +440,8 @@
       if (dotLayer) dotLayer.remove();
       const all = shown(), cf = classOf();
       const pts = ui.hide.size ? all.filter((p) => !ui.hide.has(cf(p))) : all.slice();
-      // draw order: worse condition (or older bridges) last so they stay on top. BHI uses a fixed
-      // shuffle (by row) instead, so in crowded areas each band shows in proportion to its share.
-      // Click "Below 70%" in the legend to see only the lowest scores.
+      // draw order: worse condition (or older) last, so they stay on top. BHI uses a fixed shuffle (by row)
+      // instead, so crowded areas show each band in proportion. Legend "Below 70%" shows the lowest only.
       if (ui.colour === "cond") pts.sort((a, b) => condClass(a) - condClass(b));
       else if (ui.colour === "bhi") { const mix = (r) => Math.imul(r + 1, 2654435761) >>> 0; pts.sort((a, b) => mix(a.row) - mix(b.row)); }
       else if (ui.colour === "age") pts.sort((a, b) => (a.age ?? -1) - (b.age ?? -1));
@@ -475,8 +456,8 @@
       })).addTo(map);
       drawLegend(all);
     }
-    // other bridges, in purple: the state's bridges with element data in the period that are not
-    // shown as coloured dots (no such element, left out of the charts, or outside the age band)
+    // other bridges (purple): the state's bridges with element data in the period not shown as coloured
+    // dots (no such element, left out of the charts, or outside the age band)
     function drawOthers() {
       if (otherLayer) { otherLayer.remove(); otherLayer = null; }
       othersN = 0;
@@ -492,21 +473,21 @@
       otherLayer = root.L.layerGroup(ms).addTo(map);
       if (dotLayer) dotLayer.eachLayer((m) => m.bringToFront());
     }
-    // ---- pinned bridge: a popup that stays open, with a ring round the dot ----
+    // ---- pinned bridge: popup that stays open, ring round the dot ----
     function clearPin() { if (pinRing) { pinRing.remove(); pinRing = null; } pinned = null; }
     function pinAt(ll, html) {
       clearPin();
-      // on a small map the popup scrolls instead of running past the top of the map
+      // small map: the popup scrolls instead of running past the top
       const maxH = Math.max(200, map.getSize().y - 56);
       map.openPopup(root.L.popup({ className: "bm-pop", offset: [0, -6], maxWidth: Math.min(370, map.getSize().x - 24), maxHeight: maxH, autoPanPadding: [24, 24] }).setLatLng(ll).setContent(html));
-      // the box never grows past maxH, even after the table opens, and scrolls (up-down and
-      // left-right) whenever its content doesn't fit. Opening the table moves it to the top of the box.
+      // box never grows past maxH (even after the table opens) & scrolls up-down & left-right when needed.
+      // Opening the table moves it to the top of the box.
       const pop = map._popup, c = pop && pop.getElement() && pop.getElement().querySelector(".leaflet-popup-content");
       if (c) {
         c.style.maxHeight = `${maxH}px`;
         c.addEventListener("toggle", (ev) => {
           if (!ev.target.classList || !ev.target.classList.contains("bmh-tbl") || map._popup !== pop) return;
-          // re-measure and re-pan without redrawing the content (update() would close the table again)
+          // re-measure & re-pan without redrawing (update() would close the table)
           if (pop._updateLayout) { pop._updateLayout(); pop._updatePosition(); if (pop._adjustPan) pop._adjustPan(); }
           if (ev.target.open) c.scrollTop += ev.target.getBoundingClientRect().top - c.getBoundingClientRect().top - 4;
         }, true);
@@ -522,7 +503,7 @@
     const norm = (s) => String(s || "").toUpperCase().replace(/\s+/g, "");
     function findOut(html) { $(".bm-find-out").innerHTML = html; }
     function showPoint(p) {
-      // a bridge outside the selected age band: show all ages so its dot is on the map
+      // bridge outside the selected age band: show all ages so its dot is on the map
       if (!isBridge() && ui.age !== "all" && ageBand(p.age) !== +ui.age) { setAge("all"); if (opts.onAge) opts.onAge("all"); }
       // its legend group switched off: switch it back on
       const k = classOf()(p);
@@ -548,7 +529,7 @@
         return;
       }
       map.closePopup();
-      // no exact match: suggest bridges shown whose number contains the text, those starting with it first
+      // no exact match: suggest shown bridges whose number contains the text (starting with it first)
       const hits = picked.pts.filter((x) => B.id[x.row].includes(q0 || q))
         .sort((a, b) => (B.id[b.row].startsWith(q0 || q) - B.id[a.row].startsWith(q0 || q)) || B.id[a.row].localeCompare(B.id[b.row]));
       if (!hits.length) { findOut(`No bridge numbered ${fmt.esc(qRaw)} in ${fmt.esc(cur.stateName || "this state")}.`); return; }
@@ -564,8 +545,8 @@
       const tot = pts.length || 1, pc = (n) => (n && n / tot < 0.005 ? "<1%" : `${Math.round((100 * n) / tot)}%`);
       const many = cls.length > 1;
       $(".bm-leg-title").textContent = ui.colour === "cond" ? "Share of the element in CS3 or CS4" : ui.colour === "bhi" ? "Bridge Health Index (BHI)" : ui.colour === "age" ? "Bridge age" : "Bridges";
-      // the extra age groups (over 100 years, year built unknown) are listed only when some bridges are in them
-      // each group is a button: click to hide or show its dots. Counts and shares cover every group.
+      // extra age groups (over 100 years, year built unknown) listed only when used
+      // each group is a button (click to hide or show its dots). Counts & shares cover every group.
       $(".bm-leg-rows").innerHTML = cls.map((c, i) => (c.extra && !counts[i] ? "" : many
         ? `<button type="button" class="bm-row bm-row-btn" data-k="${i}" aria-pressed="${!ui.hide.has(i)}"><span class="bm-dot" style="background:${c.c}"></span>${c.label}<span class="bm-n">${fmt.int(counts[i])}<small>${pc(counts[i])}</small></span></button>`
         : `<div class="bm-row"><span class="bm-dot" style="background:${c.c}"></span>${c.label}<span class="bm-n">${fmt.int(counts[i])}</span></div>`)).join("") +
@@ -589,7 +570,7 @@
       sel.value = ui.age;
     }
 
-    // colour buttons of this level: Condition at element type level, BHI at bridge level
+    // colour buttons of this level: Condition (element type level), BHI (bridge level)
     function setLevelButtons() {
       const lv = isBridge() ? "bridge" : "element";
       if (ui.colour !== ui.colourBy[lv]) ui.hide.clear();
@@ -634,13 +615,13 @@
       if (lvl === "element") fillAgeSelect();
       drawSummary(); drawOthers(); drawDots();
       if (opts.onCount) opts.onCount(picked);
-      // health scores load after the dots are drawn, and show in the hover box once they arrive
+      // health scores load after the dots & show in the hover box once in
       if (opts.health && (!health || health.st !== sel.st)) {
         const st = sel.st;
         opts.health(st).then((api) => { if (cur.st === st) health = { st, ...api }; }).catch(() => {});
       }
-      // the bridges' forecasts for the hover box: asked for straight away at bridge level (section 2
-      // builds the same forecast), a moment later at element type level so the charts draw first
+      // bridges' forecasts for the hover box: asked straight away at bridge level (section 2 builds the same),
+      // a moment later at element type level so the charts draw first
       if (fcast && fcast.key !== fcKeyOf()) fcast = null;
       const myTok = token;
       setTimeout(() => { if (myTok === token && !el.classList.contains("bm-collapsed")) ensureForecast(); }, lvl === "bridge" ? 0 : 1500);

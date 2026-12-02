@@ -1,7 +1,6 @@
-/* Hand-built 3D bar chart (orthographic SVG) for the condition-state profile.
- * Floor axes: bridge age bin (u) and CS% bin (v); bar height and colour: the cell value
- * (deck area, or a normalised share of it).
- * Drag to rotate (all four figures stay in sync); hover a bar for its values.
+/* 3D bar chart (orthographic SVG) for the condition profiles.
+ * Floor axes: age band (u) & CS% band (v). Bar height & colour: the cell value (deck area or a share of it).
+ * Drag to rotate (all four charts in sync), hover a bar for its values.
  */
 (function (root) {
   "use strict";
@@ -49,14 +48,14 @@
     const pts = (a) => a.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
     const zT = cfg.zTop;
 
-    // which sides are at the back (walls) and front (labels)
+    // back sides (walls) & front sides (labels)
     const farU = sa > 0 ? 0 : NU;       // wall at u = farU
     const farV = ca > 0 ? NV : 0;       // wall at v = farV
     const nearU = NU - farU, nearV = NV - farV;
     let g = `<rect width="${W}" height="${H}" fill="#fff"/>`;
     const wall = "#f7f8fa", line = "#d9dde1", lineFaint = "#e9ecef", text = "#595959";
 
-    // floor and walls
+    // floor & walls
     g += `<polygon points="${pts([P(0, 0, 0), P(NU, 0, 0), P(NU, NV, 0), P(0, NV, 0)])}" fill="${wall}" stroke="${line}"/>`;
     g += `<polygon points="${pts([P(farU, 0, 0), P(farU, NV, 0), P(farU, NV, zT), P(farU, 0, zT)])}" fill="${wall}" stroke="${line}"/>`;
     g += `<polygon points="${pts([P(0, farV, 0), P(NU, farV, 0), P(NU, farV, zT), P(0, farV, zT)])}" fill="${wall}" stroke="${line}"/>`;
@@ -79,7 +78,7 @@
     const zm = P(zu, zv, zT * 0.5);
     g += `<text transform="translate(${(zm[0] - (narrow ? 40 : 48)).toFixed(1)} ${zm[1].toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="${fs + 0.5}" fill="${text}">${esc(cfg.zLabel)}</text>`;
 
-    // floor axis labels along the front edges: every 4th bin boundary (0, 20, … 100)
+    // floor labels along the front edges: every 4th band boundary (0, 20 … 100)
     const edgeLabels = (axis) => {
       let s = "";
       const N = axis === "u" ? NU : NV, step = N >= 16 ? 4 : 2;
@@ -111,7 +110,7 @@
       const z = b.c.value, col = plasma(b.c.value / cfg.cMax);
       const f = (u, v, h) => P(u, v, h);
       const faces = [];
-      // side faces with outward normals (nu, nv); visible if the normal points towards the viewer
+      // side faces with outward normals (nu, nv), visible if the normal faces the viewer
       const sides = [
         [[1, 0], [[b.u1, b.v0], [b.u1, b.v1]]], [[-1, 0], [[b.u0, b.v1], [b.u0, b.v0]]],
         [[0, 1], [[b.u1, b.v1], [b.u0, b.v1]]], [[0, -1], [[b.u0, b.v0], [b.u1, b.v0]]],
@@ -131,7 +130,7 @@
     box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${FONT}" role="img" aria-label="${esc(cfg.ariaLabel || "")}">${g}</svg>`;
   }
 
-  /* Drag on any figure rotates all of them. */
+  /* Drag on any chart rotates all of them. */
   function attachRotate(boxes, rerender) {
     let drag = null, raf = 0;
     const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(rerender); };

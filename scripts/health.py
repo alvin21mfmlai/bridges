@@ -1,55 +1,47 @@
-"""Bridge health scores (Basic Analytics, bridge level): one score per bridge and data year.
+"""Bridge health scores (Bridge Health tab, bridge level): one score per bridge & data year.
 
 Used by prepare_nbi.py, which writes public/data/<ST>/health.json(.gz) for every state.
 
 Scores
-  Element score  = 100 × (CS1 + 0.67 × CS2 + 0.33 × CS3) ÷ total quantity
-                   (100 when all of the element is in CS1, 0 when all of it is in CS4)
-  Bridge score   = Σ(quantity × unit cost × element score) ÷ Σ(quantity × unit cost), over the
-                   element types on the bridge. Since the element score divides by the same
-                   quantity, quantity × element score = 100 × (CS1 + 0.67 × CS2 + 0.33 × CS3).
-  Unit costs       One cost per unit of quantity (sq ft, ft, each). Visitors can change them on
-                   the site, which recomputes every score in the browser from the per-unit columns
-                   below. The NBI has no unit costs, so the defaults are placeholders
-                   (UNIT_COST_BY_UNIT): $40 per sq ft, $1,200 per ft and $16,000 each. They follow
-                   the typical (median) element size in each unit in the 2025 data (5,100 sq ft,
-                   162 ft, 12 each), so a typical element weighs about the same whatever its unit
-                   (5,100 × 40 ≈ 162 × 1,200 ≈ 12 × 16,000 ≈ 200,000), and a bigger element weighs
-                   more than a smaller one in the same unit.
-  Per unit         With one cost per unit, a bridge score only needs, for each unit u, the total
-                   quantity Q_u of its elements in that unit and N_u = Σ(100 × CS1 + 67 × CS2 +
-                   33 × CS3) over them (quantity × element score, summed). Then
-                   bridge score = Σ(c_u × N_u) ÷ Σ(c_u × Q_u).
-                   NBI quantities are whole numbers, so Q_u and N_u are whole numbers and the
-                   browser gets exactly the same score as this script for any costs.
-  Units            A record with no unit takes its element type's usual unit. Element types that
-                   never have a unit (15 types, 2,380 records, mostly agency elements 600–610 in
-                   one state) are left out, since no unit cost can apply to them.
-  An element record counts when it has a positive total quantity and has not failed the
-  quantity check (the same records the charts use). Deck area and age are not needed for the
-  score. Each bridge, element type and year has one record, picked as for the charts.
+  Element score  = 100 × (CS1 + 0.67 × CS2 + 0.33 × CS3) ÷ total quantity (100 = all CS1, 0 = all CS4)
+  Bridge score   = Σ(quantity × unit cost × element score) ÷ Σ(quantity × unit cost) over the bridge's
+                   element types. quantity × element score = 100 × (CS1 + 0.67 × CS2 + 0.33 × CS3).
+  Unit costs     One cost per unit (sq ft, ft, each), changeable on the site (every score recomputed in
+                 the browser from the per-unit columns below). The NBI has no unit costs, so the defaults
+                 (UNIT_COST_BY_UNIT) are placeholders: $40 per sq ft, $1,200 per ft, $16,000 each. They
+                 follow the median element size per unit in 2025 (5,100 sq ft, 162 ft, 12 each), so a
+                 typical element weighs about the same whatever its unit (≈ $200,000), and a bigger
+                 element weighs more than a smaller one in the same unit.
+  Per unit       Per unit u: Q_u (total quantity) & N_u = Σ(100 × CS1 + 67 × CS2 + 33 × CS3).
+                 Bridge score = Σ(c_u × N_u) ÷ Σ(c_u × Q_u). NBI quantities are whole numbers, so the
+                 browser gets exactly this script's score for any costs.
+  Units          A record with no unit takes its element type's usual unit. Element types that never
+                 have a unit (15 types, 2,380 records, mostly agency elements 600–610 in one state) are
+                 left out (no unit cost applies).
+  A record counts with a positive total quantity & no failed quantity check (as the charts). Deck
+  area & age aren't needed. One record per bridge, element type & year, picked as for the charts.
 
-File columns (bridges are rows of <ST>/bridges.json, which lists every bridge sorted by id)
-  base   first data year; run years are offsets from it
-  row    for each bridge with a score: its row in bridges.json, delta-encoded
-  yb     year built (0 if unknown): from the bridge's latest data year with an age
+File columns (bridges are rows of <ST>/bridges.json, every bridge sorted by id)
+  base   first data year (run years are offsets from it)
+  row    per bridge with a score: its row in bridges.json, delta-encoded
+  yb     year built (0 if unknown), from the bridge's latest data year with an age
   nrun   number of runs per bridge
-  units  the unit names, in the order of the per-unit columns: ["sq ft", "ft", "each"]
-  cost   the default (placeholder) cost per unit, in the same order
-  Per run (consecutive data years with the same element count and per-unit values):
-  yy     y0·100 + y1, as offsets from base (first and last year of the run)
+  units  unit names, in the order of the per-unit columns: ["sq ft", "ft", "each"]
+  cost   default (placeholder) cost per unit, same order
+  Per run (consecutive data years with the same element count & per-unit values):
+  yy     y0·100 + y1, offsets from base (first & last year of the run)
   ne     number of element types in the score
-  q      one list per unit: Q_u, total quantity of the bridge's elements in that unit (0 if none)
-  n      one list per unit: N_u, Σ(100 × CS1 + 67 × CS2 + 33 × CS3) over those elements
-  The score at given costs is round(Σ c_u N_u ÷ Σ c_u Q_u × 10) ÷ 10, worked out in double
-  precision (bridge_score() below and healthScores() in index.html do the same).
-Sums are exact, so the file is identical byte for byte whenever the input is.
+  q      one list per unit: Q_u (0 if none)
+  n      one list per unit: N_u
+  Score at given costs = round(Σ c_u N_u ÷ Σ c_u Q_u × 10) ÷ 10, in double precision (bridge_score()
+  below & healthScores() in index.html).
+Exact sums, so the same input gives a byte-identical file.
 """
 import math
 import os
 
 
-# default (placeholder) unit costs ($ per unit of quantity). Visitors can change them on the site.
+# default (placeholder) unit costs ($ per unit of quantity), changeable on the site
 UNIT_COST_BY_UNIT = {"sq ft": 40, "ft": 1200, "each": 16000}
 UNITS = list(UNIT_COST_BY_UNIT)
 
@@ -62,8 +54,8 @@ def bridge_score(q, n, cost):
 
 def write_health(con, out_dir, base_year, write_json, tiebreak):
     units_sql = ", ".join(f"'{u}'" for u in UNITS)
-    # per unit: Q_u (total quantity) and N_u (Σ 100 CS1 + 67 CS2 + 33 CS3), so the browser can
-    # recompute the score for any unit costs
+    # per unit: Q_u (total quantity) & N_u (Σ 100 CS1 + 67 CS2 + 33 CS3), so the browser can rescore
+    # for any unit costs
     per_unit = ", ".join(
         f"coalesce(sum(tot) FILTER (WHERE un = '{u}'), 0)::BIGINT AS q{i}, "
         f"coalesce(round(sum(num) FILTER (WHERE un = '{u}')), 0)::BIGINT AS n{i}"
@@ -87,7 +79,7 @@ def write_health(con, out_dir, base_year, write_json, tiebreak):
         SELECT st, sn, yr, count(*)::INTEGER AS ne,
                max(yr - age) FILTER (WHERE age IS NOT NULL) AS yb, {per_unit}
         FROM e GROUP BY st, sn, yr""")
-    # runs: consecutive years with the same element count and per-unit values
+    # runs: consecutive years with the same element count & per-unit values
     same = " AND ".join(f"lag({c}) OVER w = {c}" for c in ["ne"] + pu_cols)
     con.execute(f"""
         CREATE TEMP TABLE hrun AS

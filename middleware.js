@@ -1,19 +1,17 @@
-// Password gate for the whole prototype (Vercel Routing Middleware, works on the Hobby plan).
+// Team password gate for the whole prototype (Vercel Routing Middleware, works on Hobby).
 //
-// Vercel runs this before every request: the page, the scripts and every data file. A visitor who
-// isn't signed in gets a small page asking for the team password (no username). The right password
-// sets a signed cookie, and that browser stays signed in for DAYS days. Visiting /logout signs it out.
+// Runs before every request (page, scripts & data). Not signed in: a sign-in page with one password
+// field. Right password: a signed cookie, signed in for DAYS days. /logout signs out.
 //
-// The password is NOT in this repo. It lives in the Vercel project's environment variable
-// SITE_PASSWORD (Settings > Environment Variables). Changing it signs everyone out. If SITE_PASSWORD
-// is missing, the site stays locked for everyone (it never opens up).
+// Password: Vercel env variable SITE_PASSWORD (never in the repo). Changing it signs everyone out.
+// Missing: the site stays locked for everyone.
 
 const DAYS = 7; // how long a browser stays signed in
 const COOKIE = "bdm_access";
 const OPEN = new Set(["/assets/BentleySystemsBlackLogo.png"]); // the logo on the sign-in page
 const enc = new TextEncoder();
 
-// compares two strings in constant time, so the password can't be guessed from response times
+// constant-time compare, so response times don't leak the password
 function same(a, b) {
   const x = enc.encode(a), y = enc.encode(b);
   let d = x.length ^ y.length;
@@ -21,8 +19,7 @@ function same(a, b) {
   return d === 0;
 }
 
-// the cookie holds its expiry time and a signature made with the password, so it can't be forged
-// and stops working when the password changes
+// cookie = expiry + signature keyed with the password (can't be forged, stops working if it changes)
 async function token(pw, exp) {
   const key = await crypto.subtle.importKey("raw", enc.encode(`bdm-gate|${pw}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`v1|${exp}`)));
@@ -111,7 +108,7 @@ export default async function middleware(request) {
     return page(401, "That password isn't right. Please try again.", dest.pathname + dest.search + dest.hash);
   }
 
-  // signed in: returning nothing lets the request carry on to the page or file
+  // signed in: return nothing, so the request goes on to the page or file
   if (await signedIn(request, pw)) return;
   return page(401);
 }

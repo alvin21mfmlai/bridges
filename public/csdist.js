@@ -1,11 +1,10 @@
-/* Bridges by condition-state range: small histograms and "more than x%" curves.
-   Plain SVG, no dependencies. Exposes window.CSD = { histogram, exceedance, niceTop }.
-   Bars and points carry data-i so the page can attach tooltips. */
+/* Bridges by condition-state range: histograms & "more than x%" curves (plain SVG).
+   Exposes window.CSD = { histogram, exceedance, niceTop }. Bars & points carry data-i for tooltips. */
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  // a round axis top and step for values up to v, with about n steps
+  // round axis top & step for values up to v (about n steps)
   function niceTop(v, n = 4) {
     if (!(v > 0)) return { top: 1, step: 0.25 };
     const raw = v / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -15,7 +14,7 @@
   const fmtTick = (v) => (Math.abs(v) >= 10 || v === 0 ? String(Math.round(v)) : String(+v.toFixed(2)));
 
   /* Histogram for one condition state.
-     cfg: { values: [21] shares in %, index 0 = exactly 0%, 1 = (0,5], 2 = (5,10] … 20 = (95,100];
+     cfg: { values: [21] shares in % (0 = exactly 0%, 1 = (0,5], 2 = (5,10] … 20 = (95,100]),
             color, zeroColor, axisLabel, ariaLabel, tip(i) -> html } */
   function histogram(box, cfg) {
     const W = Math.max(260, box.clientWidth || 400), narrow = W < 360;
@@ -24,11 +23,11 @@
     const vals = cfg.values, zero = vals[0], rest = vals.slice(1);
     const maxRest = Math.max(0, ...rest);
     const ax = niceTop(maxRest > 0 ? maxRest : zero || 1, 4);
-    const broken = zero > ax.top * 1.0001; // the 0% bar is taller than the axis: draw it with a break
+    const broken = zero > ax.top * 1.0001; // 0% bar taller than the axis: draw it with a break
     const y = (v) => mT + ph - (Math.min(v, ax.top) / ax.top) * ph;
     const xSlot = (i) => mL + (i === 0 ? 0 : gap + i * slot);
     let s = `<svg xmlns="${NS}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(cfg.ariaLabel || "")}">`;
-    // grid and y ticks
+    // grid & y ticks
     for (let t = 0; t <= ax.top + 1e-9; t += ax.step) {
       const yy = y(t).toFixed(1);
       s += `<line class="d-grid" x1="${mL}" x2="${W - mR}" y1="${yy}" y2="${yy}"/><text class="d-tick" x="${mL - 6}" y="${(+yy + 4).toFixed(1)}" text-anchor="end">${fmtTick(t)}%</text>`;
@@ -41,12 +40,12 @@
       s += `<rect x="${x.toFixed(1)}" y="${(mT + ph - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${i === 0 ? cfg.zeroColor : cfg.color}"/></g>`;
     }
     if (broken) {
-      // axis break across the 0% bar; its value is printed beside it below
+      // axis break across the 0% bar (its value is printed below)
       const x0 = xSlot(0) + slot * 0.02, x1 = xSlot(0) + slot * 0.98, yb = mT + 10;
       s += `<path class="d-break" d="M${x0.toFixed(1)} ${yb + 3} L${x1.toFixed(1)} ${yb - 3} M${x0.toFixed(1)} ${yb + 8} L${x1.toFixed(1)} ${yb + 2}"/>`;
     }
     if (broken) s += `<text class="d-zero" x="${(xSlot(0) + slot + gap / 2 + 2).toFixed(1)}" y="${mT + 10}">${sig3(zero)}% at 0%</text>`;
-    // x axis: "0" under the gray bar, boundaries 25 / 50 / 75 / 100 under the range bars
+    // x axis: "0" under the gray bar, 25 / 50 / 75 / 100 under the range bars
     const yb = mT + ph;
     s += `<line class="d-axis" x1="${mL}" x2="${W - mR}" y1="${yb}" y2="${yb}"/>`;
     s += `<text class="d-tick" x="${(xSlot(0) + slot / 2).toFixed(1)}" y="${yb + 14}" text-anchor="middle">0</text>`;
@@ -95,7 +94,7 @@
     over.addEventListener("mouseleave", leave);
   }
 
-  // 3 significant figures, the same rule as sig3() in index.html
+  // 3 significant figures (same rule as sig3() in index.html)
   function sig3(v) {
     if (v == null || !isFinite(v)) return "—";
     if (v === 0) return "0";

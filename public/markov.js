@@ -1,15 +1,10 @@
-/* CS2 → CS3 → CS4 Markov model: movement through progressively worse condition states.
-   A yearly Markov chain on the share of element quantity in CS1–CS4. Each year of age a:
-     CS1 → CS2 with probability p12(a), CS2 → CS3 with p23(a), CS3 → CS4 with p34(a); CS4 stays.
-   - p12(a) comes from the CS1 → CS2 Weibull fit (weibull.js): p12(a) = 1 − S(a+1)/S(a),
-     so both analyses agree.
-   - p23 and p34 are constant within each 20-year age category (1–20, 21–40 … 81–100): one
-     transition probability matrix per age category.
-   - They are fitted so that the predicted CS1–CS4 mix at each age matches the observed mix in
-     each 5-year age band: multinomial likelihood, each band weighted by its bridges, with a small
-     penalty on jumps between neighbouring categories so that thinly populated categories stay
-     stable. Probabilities are kept between 0.001% and 50% a year.
-   Plain JS, no dependencies. Works in the browser (window.MK) and in Node (module.exports). */
+/* CS Transition Modeling (CS2 → CS3 → CS4): yearly chain on an element's CS1–CS4 shares.
+   Each year of age a: CS1 → CS2 with p12(a), CS2 → CS3 with p23, CS3 → CS4 with p34 (CS4 stays).
+   - p12(a) = 1 − S(a+1)/S(a), from CS1 Deterioration Modeling (weibull.js), so both methods agree.
+   - p23 & p34: one value per 20-year age group (1–20 … 81–100), fitted so the predicted CS1–CS4 mix
+     matches the actual mix per 5-year age band (multinomial likelihood, bands weighted by bridges,
+     small penalty on jumps between groups). Kept between 0.001% & 50% a year.
+   Plain JS. Browser: window.MK. Node: module.exports. */
 (function (root) {
   const AGE_MAX = 100;
   const CATS = [[0, 20], [20, 40], [40, 60], [60, 80], [80, 100]]; // steps from age a to a+1, a in [lo, hi)
@@ -19,7 +14,7 @@
   const logit = (p) => Math.log(p / (1 - p)), inv = (z) => 1 / (1 + Math.exp(-z));
   const LO = logit(1e-5), HI = logit(0.5);
 
-  // shares in CS1–CS4 at every whole age 0 … 100, starting all in CS1 when new
+  // CS1–CS4 shares at each age 0–100 (all CS1 when new)
   function propagate(p12, p23c, p34c) {
     const x = [[1, 0, 0, 0]];
     for (let a = 0; a < AGE_MAX; a++) {
@@ -29,13 +24,13 @@
     return x;
   }
 
-  // the 4×4 annual transition probability matrix for age category c (rows: from, columns: to)
+  // 4×4 yearly transition matrix for age group c (rows: from, columns: to)
   function tpm(m, c) {
     const p12 = m.p12c[c], p23 = m.p23c[c], p34 = m.p34c[c];
     return [[1 - p12, p12, 0, 0], [0, 1 - p23, p23, 0], [0, 0, 1 - p34, p34], [0, 0, 0, 1]];
   }
 
-  // n-dimensional Nelder–Mead minimiser
+  // Nelder–Mead minimiser, n parameters
   function nelderMead(f, x0, step = 0.4, iters = 2000) {
     const n = x0.length;
     let P = [x0.slice()];
@@ -60,9 +55,9 @@
   }
 
   /* points: [{ t: age, obs: [s1, s2, s3, s4] shares, w: bridges }]
-     cs1: { beta, eta } from the Weibull fit.
-     returns { p12 (annual, ages 0–99), p12c, p23c, p34c (per category), x (shares by age 0–100),
-               rmse } or null */
+     cs1: { beta, eta } from CS1 Deterioration Modeling.
+     Returns { p12 (yearly, ages 0–99), p12c, p23c, p34c (per age group), x (shares, ages 0–100), rmse }
+     or null. */
   function fit(points, cs1, opts = {}) {
     const pts = points.filter((d) => d.w > 0 && d.t > 0 && d.t <= AGE_MAX);
     if (!pts.length || !cs1) return null;
@@ -73,14 +68,14 @@
     const nll = (z) => {
       const [a, b] = unpack(z), x = propagate(p12, a, b);
       let L = 0;
-      // CS1 is set by the Weibull fit; CS2–CS4 carry the information about p23 and p34
+      // CS1 is set by CS1 Deterioration Modeling, so only CS2–CS4 inform p23 & p34
       for (const d of pts) for (let k = 1; k < 4; k++) if (d.obs[k] > 0) L -= d.w * d.obs[k] * Math.log(Math.max(1e-12, x[d.t][k]));
       let pen = 0, out = 0;
       for (let c = 1; c < nC; c++) pen += (z[c] - z[c - 1]) ** 2 + (z[nC + c] - z[nC + c - 1]) ** 2;
       z.forEach((v) => { if (v > HI) out += (v - HI) ** 2; if (v < LO) out += (LO - v) ** 2; });
       return L + lambda * W * pen + 1e3 * W * out;
     };
-    // start from the best constant pair on a small grid, then Nelder–Mead in logit space
+    // start: best constant pair on a small grid, then Nelder–Mead in logit space
     let z = null, best = Infinity;
     for (const s2 of [1e-3, 3e-3, 0.01, 0.03, 0.08]) for (const s3 of [1e-3, 3e-3, 0.01, 0.03, 0.08]) {
       const zz = [...Array(nC).fill(logit(s2)), ...Array(nC).fill(logit(s3))], v = nll(zz);
@@ -95,7 +90,7 @@
     return { p12, p12c, p23c, p34c, x, rmse: Math.sqrt(se / (4 * W)) };
   }
 
-  /* Line chart with optional observed dots, in plain SVG.
+  /* Line chart (plain SVG) with optional actual dots.
      cfg: { xMax, yMax (auto if absent), yFmt, xLabel, yLabel, series: [{ name, color, dash, line: [[x,y]…],
             dots: [[x,y,i]…] }], hoverXs: [x…], tip(j) -> html, onHover(html|null, cx, cy), ariaLabel } */
   function lineChart(box, cfg) {

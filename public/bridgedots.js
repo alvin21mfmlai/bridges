@@ -1,17 +1,13 @@
-/* "Every bridge" view of the step 1 map: one dot per bridge with element data, coloured by the
-   latest year it appears in the element data.
-
-   The state shapes in usmap.js were drawn with the Albers USA projection (scale 1300, centre of the
-   map at 487.5, 305), so the bridges are projected the same way here and land on the right spot.
-   That projection has no room for Puerto Rico and Guam, so those two get small insets.
-
-   BridgeDots.load(data, outlines) turns data/all-bridges.json into map positions (once).
-   BridgeDots.draw(pts, pxWidth, dpr) paints them on a canvas the size of the map on screen. */
+/* "Every bridge" view (step 1 map): one dot per bridge with element data, coloured by its latest data year.
+   Same Albers USA projection as usmap.js (scale 1300, centre 487.5, 305), so dots land on the state shapes.
+   Puerto Rico & Guam get small insets (no room for them in that projection).
+   BridgeDots.load(data, outlines): data/all-bridges.json → map positions (once).
+   BridgeDots.draw(pts, pxWidth, dpr): paints them on a canvas the size of the map on screen. */
 (function (root) {
   const RAD = Math.PI / 180, EPS = 1e-6;
 
-  // Latest year with element data, in four groups: recent data in blue, older data in warm colours.
-  // The oldest group is brown, not red, so red on the map means only "no element data".
+  // latest year with element data, 4 groups: recent in blue, older in warm colours
+  // oldest group brown, not red, so red only means "no element data"
   const GROUPS = [
     { label: "2025", lo: 2025, hi: 2025, color: "#1d5f99" },
     { label: "2022 to 2024", lo: 2022, hi: 2024, color: "#4fa8d8" },
@@ -20,9 +16,8 @@
   ];
   const groupOf = (year) => { for (let k = 0; k < GROUPS.length; k++) if (year >= GROUPS[k].lo) return k; return GROUPS.length - 1; };
 
-  // Conic equal-area projection, built the same way as the d3-geo library: rotate the longitude,
-  // project, scale, then move so that `center` lands on `translate`. Points outside `extent` are
-  // dropped, which is how Albers USA decides between the lower 48, Alaska and Hawaii.
+  // conic equal-area projection (as d3-geo): rotate, project, scale, move `center` onto `translate`
+  // points outside `extent` are dropped (how Albers USA picks the lower 48, Alaska or Hawaii)
   function conic({ rotate, center, parallels, scale, translate, extent }) {
     const sy0 = Math.sin(parallels[0] * RAD), n = (sy0 + Math.sin(parallels[1] * RAD)) / 2;
     const c = 1 + sy0 * (2 * n - sy0), r0 = Math.sqrt(c) / n;
@@ -45,12 +40,12 @@
     extent: [[TX - 0.214 * K + EPS, TY + 0.166 * K + EPS], [TX - 0.115 * K - EPS, TY + 0.234 * K - EPS]] });
   const albersUsa = (lon, lat) => lower48(lon, lat) || alaska(lon, lat) || hawaii(lon, lat);
 
-  // Insets for the two territories, in map units, in the empty sea to the right of Florida
+  // territory insets (map units), in the empty sea right of Florida
   const INSETS = {
     PR: { name: "Puerto Rico", x: 866, y: 470, w: 100, h: 50 },
     GU: { name: "Guam", x: 914, y: 548, w: 52, h: 48 },
   };
-  // a plain longitude-latitude projection that fits a territory's outline into its inset box
+  // plain lon-lat projection that fits a territory's outline into its inset box
   function insetProjection(box, rings) {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     rings.forEach((r) => r.forEach(([lon, lat]) => { x0 = Math.min(x0, lon); x1 = Math.max(x1, lon); y0 = Math.min(y0, lat); y1 = Math.max(y1, lat); }));
@@ -61,7 +56,7 @@
   }
   const ringsOf = (g) => (g.type === "Polygon" ? g.coordinates : g.type === "MultiPolygon" ? g.coordinates.flat() : []);
 
-  // data/all-bridges.json + the state outlines (geo/states.json) -> map positions and colour groups
+  // data/all-bridges.json + state outlines (geo/states.json) → map positions & colour groups
   function load(data, outlines) {
     const n = data.lon.length, X = new Float32Array(n), Y = new Float32Array(n), G = new Uint8Array(n), S = new Uint8Array(n);
     const insetProj = {}, insetPaths = {};
@@ -87,15 +82,14 @@
       states: data.states, perState, perGroup, offMap: off, insetPaths };
   }
 
-  // Paint the dots on a canvas as wide as the map is on screen (pxWidth CSS pixels). The dot size
-  // follows the map width, so the dots stay distinct on a phone. Pixels are blended directly, in
-  // the file's order (by state, then west to east), so no colour group is drawn on top of another.
+  // paint the dots on a canvas as wide as the map (pxWidth CSS px). Dot size follows the map width (distinct on a phone)
+  // pixels blended in file order (state, then west to east), so no colour group sits on top
   function draw(pts, pxWidth, dpr, viewW = 975, viewH = 610) {
     const cv = document.createElement("canvas"), k = (pxWidth / viewW) * dpr;
     const W = (cv.width = Math.round(viewW * k)), H = (cv.height = Math.round(viewH * k));
     const g = cv.getContext("2d"), img = g.createImageData(W, H), px = img.data;
     const want = Math.min(1.2, Math.max(0.55, pxWidth / 1000)) * dpr, size = Math.max(1, Math.round(want));
-    // a dot drawn bigger than wanted is made fainter, so the map looks equally dense at any size
+    // a dot drawn bigger than wanted is made fainter, so density looks the same at any size
     const alpha = Math.min(1, (pxWidth < 600 ? 0.4 : 0.42) * (want * want) / (size * size));
     const rgb = GROUPS.map((c) => [1, 3, 5].map((i) => parseInt(c.color.slice(i, i + 2), 16)));
     for (let i = 0; i < pts.n; i++) {

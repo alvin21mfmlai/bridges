@@ -3,47 +3,36 @@
 
     python scripts/prepare_nbi.py <summary_states_nbi_data.zip | extracted folder> [<nbi_inventory folder>]
 
-Reads every <STATE>/bridge_element_yearly.csv (the by_element/ files hold the same rows and
-are ignored) and writes small JSON files to public/data/:
+Reads every <STATE>/bridge_element_yearly.csv (by_element/ holds the same rows, ignored) and writes
+gzip JSON files (<name>.json.gz) to public/data/:
 
-    public/data/index.json            jurisdictions, years, bridge counts
-    public/data/<ST>/index.json       element types of a state, valid periods, bridges per period
-    All files are written gzip-compressed (<name>.json.gz); the site decompresses them.
-    public/data/<ST>/<EN>.json        condition-state profile cells and (0, 5]% counts, grouped by end year
-                                      and record year
-    public/data/<ST>/fit.json         the inputs of Prediction Methods #1 and #2 for every element type
-                                      (each element file's qty lists), for the BHI forecast
-    public/data/<ST>/bridges.json     (with the inventory folder) every bridge's position and the years it
-                                      appears in the NBI inventory and in the element data
-    public/data/all-bridges.json      (with the inventory folder) every bridge with a position, in one file,
-                                      for the "Every bridge" view of the state map
-    public/data/<ST>/loc/<EN>.json    (with the inventory folder) the bridges with that element and their
-                                      record for every data year, for the bridge map
-    public/data/<ST>/health.json      (with the inventory folder) every bridge's health score for each data
-                                      year, for Basic Analytics (Bridge Level); see scripts/health.py
-
-With the NBI inventory folder (one sub-folder per year, 2015 ... 2025, holding the FHWA delimited
-state files), missing ages and deck areas are also filled from it; see scripts/nbi_inventory.py.
+    index.json            jurisdictions, years, bridge counts
+    <ST>/index.json       a state's element types, valid periods, bridges per period
+    <ST>/<EN>.json        condition profile cells & (0, 5]% counts, grouped by end year & record year
+    <ST>/fit.json         inputs of both Deterioration Analytics methods per element type (forecast)
+    With the inventory folder (see scripts/nbi_inventory.py):
+    <ST>/bridges.json     every bridge's position & the years it is in the NBI inventory & element data
+    all-bridges.json      every bridge with a position (the "Every bridge" view)
+    <ST>/loc/<EN>.json    bridges with that element & their record per data year (bridge map, forecast)
+    <ST>/health.json      every bridge's health score inputs per data year (see scripts/health.py)
+    The inventory folder also fills missing ages & deck areas.
 
 Profile rule, per state × element type × period:
   - Each bridge counts once, at its latest data year inside the period.
-  - A bridge is identified by state + structure number with spaces and leading zeros removed
-    (some states report the same bridge as "000037SR0010004" in one year and "37SR0010004"
-    in another; compared as written, it would be counted twice).
-  - Age = BRIDGE_AGE_YEARS at that year (data year − year built), 5-year bins 1–5 … 96–100.
+  - Bridge = state + structure number with spaces & leading zeros removed (some states write
+    "000037SR0010004" one year & "37SR0010004" another).
+  - Age = BRIDGE_AGE_YEARS (data year − year built), 5-year bins 1–5 … 96–100.
   - CSk share = CSk / TOTALQTY × 100, 5% bins [0,5], (5,10] … (95,100].
-  - A cell holds the summed deck area (sq ft) and the number of bridges.
-  - Excluded, with counts: no quantity, quantity check failed, no deck area, no age,
-    age outside 1–100.
-Only data years from MIN_YEAR (2016) onwards are used.
-Periods: any start and end data year holding at least 5 data years. A state with 5 or fewer
-data years has one period covering all of them.
+  - A cell holds the summed deck area (sq ft) & the number of bridges.
+  - Left out, with counts: no quantity, quantity check failed, no deck area, no age, age outside 1–100.
+Data years from MIN_YEAR (2016). Periods: any start & end data year with at least 5 data years
+(5 or fewer data years: one period covering all).
 
-Storage: for each valid end year e, every bridge's latest record up to e is grouped by that
-record's year g (ends[e][g]). A period [s, e] is the sum of the groups g = s … e at end e,
-which is exactly "latest record inside [s, e]". The browser does that sum.
+Storage: per valid end year e, every bridge's latest record up to e grouped by that record's year g
+(ends[e][g]). Period [s, e] = sum of groups g = s … e at end e (= "latest record inside [s, e]"),
+done in the browser.
 
-Requires: pip install duckdb (and shapely, when the inventory folder is given)
+Requires: pip install duckdb (+ shapely with the inventory folder)
 """
 import duckdb, gzip, json, os, shutil, sys, tempfile, time, zipfile
 
@@ -51,9 +40,8 @@ GROUP_FIELDS = ["bridges", "deckArea", "excluded", "cells", "low", "qty"]
 EXCLUSIONS = ["no_quantity", "quantity_check", "no_deck_area", "no_age", "age_out_of_range"]
 AGE_MIN, AGE_MAX, AGE_W, CS_W, WIN = 1, 100, 5, 5, 5
 MIN_YEAR = 2016  # data years before this are dropped (2015 is too sparse)
-# Order for picking one of several records of the same bridge, element and year: a positive
-# quantity first, then the largest, then the rest of the values, so the pick never depends on
-# the order the database reads the rows in.
+# order for picking one of several records of the same bridge, element & year: positive quantity
+# first, then the largest, then the other values (the pick never depends on read order)
 TIEBREAK_Y = ("(y.tot > 0) DESC NULLS LAST, y.tot DESC NULLS LAST, y.cs1 DESC NULLS LAST, y.cs2 DESC NULLS LAST, "
               "y.cs3 DESC NULLS LAST, y.cs4 DESC NULLS LAST, y.age NULLS LAST, y.area DESC NULLS LAST, y.qc NULLS LAST")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "data")
@@ -122,9 +110,9 @@ def write_json(path, obj):
 
 
 def fit_inputs(st, files):
-    """data/<ST>/fit.json: for every element type, the qty lists of its own file (ends[e][g] =
-    [ageBin, bridges, qCS1, qCS2, qCS3, qCS4, ...]) and its unit. The browser fits Prediction
-    Methods #1 and #2 from these for the BHI forecast, the same way as Basic Analytics does."""
+    """data/<ST>/fit.json: per element type, the qty lists of its own file (ends[e][g] =
+    [ageBin, bridges, qCS1, qCS2, qCS3, qCS4, ...]) & its unit. The browser fits both Deterioration
+    Analytics methods from these for the forecast, as the Deterioration Analytics tab does."""
     return {"state": st,
             "unit": {str(en): f["unit"] for en, f in sorted(files.items())},
             "qty": {str(en): {e: {g: grp[5] for g, grp in ge.items()} for e, ge in f["ends"].items()}
@@ -139,10 +127,8 @@ def main(src, inv_dir=None):
     mem = memory_limit()
     con.execute(f"SET memory_limit='{mem}'; SET threads=2; SET temp_directory='{work}'; SET preserve_insertion_order=false")
     print(f"database memory limit {mem} (set NBI_MEMORY_LIMIT, e.g. 6GB, to change it)")
-    # Quantities and areas are exact decimals, so sums do not depend on the order in which the
-    # database adds them up (parallel sums of floating-point numbers can differ in the last digit,
-    # which changed an occasional rounded value between two runs). The output is then identical
-    # byte for byte whenever the input is.
+    # quantities & areas as exact decimals, so sums don't depend on the order the database adds them
+    # (parallel float sums can differ in the last digit). Same input → byte-identical output.
     con.execute(f"""
         CREATE TABLE y AS SELECT
             STATE_CODE AS st, ltrim(upper(replace(STRUCNUM, ' ', '')), '0') AS sn,
@@ -154,10 +140,9 @@ def main(src, inv_dir=None):
         FROM read_csv('{pattern}', header=true, union_by_name=true, sample_size=-1)
         WHERE DATA_YEAR >= {MIN_YEAR}""")
     print(f"loaded {con.execute('select count(*) from y').fetchone()[0]:,} rows in {time.time()-t0:.0f}s")
-    # Bridge key: structure number without spaces and leading zeros, because some states pad
-    # it in some years and not others ("0001826" one year, "1826" the next is one bridge). Where
-    # both spellings occur in the same year of a state they are two bridges (MN "02585" and
-    # "2585" are 120 km apart), so those keys keep their leading zeros.
+    # bridge key: structure number without spaces & leading zeros (some states pad it in some years:
+    # "0001826" one year, "1826" the next is one bridge). Both spellings in the same year of a state
+    # are two bridges (MN "02585" & "2585" are 120 km apart), so those keep their zeros.
     con.execute("""CREATE TABLE splitk AS SELECT DISTINCT st, sn AS k FROM
                    (SELECT st, sn, yr FROM y GROUP BY st, sn, yr HAVING count(DISTINCT pad) > 1)""")
     if inv_dir:
@@ -172,9 +157,8 @@ def main(src, inv_dir=None):
         nbi_inventory.fill_age_and_area(con)
         con.execute("CHECKPOINT")
 
-    # data years, valid periods and valid end years per state.
-    # A period [s, e] runs between two data years and holds at least WIN data years;
-    # a state with WIN or fewer data years has one period: all of them.
+    # data years, valid periods & valid end years per state
+    # period [s, e]: between two data years, at least WIN data years (WIN or fewer: one period, all years)
     years = {st: sorted(ys) for st, ys in con.execute("select st, list(distinct yr) from y group by st").fetchall()}
     windows = []  # (st, key, start, end)
     for st, ys in years.items():
@@ -188,9 +172,8 @@ def main(src, inv_dir=None):
     con.execute("CREATE TABLE ends (st VARCHAR, e INTEGER)")
     con.executemany("INSERT INTO ends VALUES (?,?)", ends)
 
-    # For each valid end year e: the latest record per bridge × element up to e, labelled with
-    # that record's year g. The latest record in a period [s, e] is the latest record up to e
-    # whenever its year g >= s, so any period is the sum of groups g = s..e at end e.
+    # per valid end year e: latest record per bridge × element up to e, labelled with its year g.
+    # Latest record in [s, e] = latest up to e whenever g ≥ s, so any period = sum of groups g = s..e.
     pick_sql = f"""
         SELECT *,
           CASE WHEN tot IS NULL OR tot <= 0 THEN 'no_quantity'
@@ -209,7 +192,7 @@ def main(src, inv_dir=None):
     for st in sorted(years):
         con.execute(f"INSERT INTO pick {pick_sql}", {"st": st})
     print(f"picked latest records per end year in {time.time()-t0:.0f}s")
-    # long format: one row per bridge × CS; bin indices
+    # long format: one row per bridge × CS, bin indices
     con.execute(f"""
         CREATE TABLE cellsz AS
         WITH long AS (
@@ -225,15 +208,14 @@ def main(src, inv_dir=None):
         )
         SELECT st, en, e, g, k, u, v, z, sum(area) AS area, count(*) AS n
         FROM b GROUP BY ALL""")
-    # cells: the 3D profile bins (a 0% share falls in the first bin, [0, 5]);
-    # low: bridges with a share above 0% and up to 5% (csBin 0 without the exact zeros), per age
-    # band. Stored instead of the zeros because it is far sparser (most bridges have no CS3/CS4);
-    # the browser gets the 0% count as csBin 0 minus low.
+    # cells: 3D profile bins (a 0% share falls in the first bin, [0, 5]).
+    # low: bridges with a share above 0% & up to 5% (csBin 0 minus exact zeros), per age band. Stored
+    # instead of the zeros as it's far sparser (most bridges have no CS3/CS4). 0% count = csBin 0 − low.
     print(f"binned cells in {time.time()-t0:.0f}s")
     con.execute("CREATE TABLE cells AS SELECT st, en, e, g, k, u, v, sum(area) AS area, sum(n) AS n FROM cellsz GROUP BY ALL")
     con.execute("CREATE TABLE zeros AS SELECT st, en, e, g, k, u, area, n FROM cellsz WHERE v = 0 AND NOT z")
 
-    # sanity: in every state × element × end × group, each CS figure holds the same bridges and area
+    # check: in every state × element × end × group, each CS holds the same bridges & area
     bad = con.execute("""
         SELECT count(*) FROM (SELECT st, en, e, g, count(DISTINCT round(a, 3)) d, count(DISTINCT nn) dn
           FROM (SELECT st, en, e, g, k, sum(area) a, sum(n) nn FROM cells GROUP BY ALL) GROUP BY ALL)
@@ -260,7 +242,7 @@ def main(src, inv_dir=None):
     nv = 100 // CS_W
     nu = (AGE_MAX - AGE_MIN + 1) // AGE_W
 
-    # one state at a time, so that only one state's cells are held in memory
+    # one state at a time, so only one state's cells are in memory
     states_index = {}
     for st in sorted(years):
         groups = con.execute("""
@@ -279,8 +261,8 @@ def main(src, inv_dir=None):
                 "SELECT en, e, g, k, u, area, n FROM zeros WHERE st = ? ORDER BY en, e, g, k, u", [st]).fetchall():
             # packed low count: code = (cs − 1)·nu + ageBin, then deck area (sq ft, rounded), then bridges
             zero_group.setdefault((en, e, g), []).extend([(k - 1) * nu + u, round(area), n])
-        # element quantity in each condition state, summed per age band, for the analytics
-        # (Weibull CS1 survival, Markov transitions, quantity propagation)
+        # element quantity per CS, summed per age band, for Deterioration Analytics
+        # (CS1 Deterioration Modeling, CS Transition Modeling, the forecast)
         qty_group = {}
         for en, e, g, u, n, q1, q2, q3, q4 in con.execute(f"""
                 SELECT en, e, g, ((age - {AGE_MIN}) // {AGE_W})::INTEGER AS u, count(*) AS n,
@@ -296,8 +278,8 @@ def main(src, inv_dir=None):
             # Each group is a list in GROUP_FIELDS order (names are not repeated, to save space):
             #   bridges, deckArea (sq ft),
             #   excluded: [no_quantity, quantity_check, no_deck_area, no_age, age_out_of_range], or 0 if none,
-            #   cells: flat triples [code, deckAreaSqFt, bridges]; code = (cs−1)·400 + ageBin·20 + csBin,
-            #   low: flat triples [code, deckAreaSqFt, bridges] for a CS share above 0% and up to 5%;
+            #   cells: flat triples [code, deckAreaSqFt, bridges], code = (cs−1)·400 + ageBin·20 + csBin,
+            #   low: flat triples [code, deckAreaSqFt, bridges] for a CS share above 0% & up to 5%,
             #        code = (cs−1)·20 + ageBin. csBin 0 of cells minus low = exactly 0%,
             #   qty: flat 6-tuples per age band [ageBin, bridges, qCS1, qCS2, qCS3, qCS4] in the element's unit.
             ex = [e1, e2, e3, e4, e5]
@@ -313,8 +295,8 @@ def main(src, inv_dir=None):
                         "bridges": [sum(grp[0] for gy, grp in f["ends"].get(str(e), {}).items() if int(gy) >= s)
                                     for _, s, e in sw]})
             write_json(os.path.join(OUT, st, f"{en}.json"), f)
-        # the BHI forecast fits Prediction Methods #1 and #2 for every element type in the browser.
-        # fit.json holds just their inputs, each element's qty lists, so it loads as one small file.
+        # the forecast fits both methods for every element type in the browser.
+        # fit.json holds only their inputs (each element's qty lists), so it loads as one small file.
         write_json(os.path.join(OUT, st, "fit.json"), fit_inputs(st, files))
         els.sort(key=lambda x: x["en"])
         write_json(os.path.join(OUT, st, "index.json"),

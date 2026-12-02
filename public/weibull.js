@@ -1,13 +1,11 @@
-/* CS1 → CS2 Weibull model: time an element's quantity stays in the best condition state.
-   S(t) = exp(−(t/η)^β) is the expected share of the element quantity still in CS1 at age t.
-   Fitted to the observed CS1 share by age band (current-status data: each band tells us what
-   share has already left CS1 by that age) by maximising a binomial likelihood, each band
-   weighted by its number of bridges.
-   Plain JS, no dependencies. Works in the browser (window.WB) and in Node (module.exports). */
+/* CS1 Deterioration Modeling (CS1 → CS2): how long an element's quantity stays in CS1.
+   S(t) = exp(−(t/η)^β) = share still in CS1 at age t.
+   Fitted to the actual CS1 share per age band (binomial likelihood, each band weighted by its bridges).
+   Plain JS. Browser: window.WB. Node: module.exports. */
 (function (root) {
   const S = (t, beta, eta) => Math.exp(-Math.pow(t / eta, beta));
 
-  // Γ(x) by the Lanczos approximation (for the mean time in CS1)
+  // Γ(x), Lanczos approximation (for the mean time in CS1)
   function gamma(x) {
     const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
       -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
@@ -17,7 +15,7 @@
     return Math.sqrt(2 * Math.PI) * Math.pow(t, x + 0.5) * Math.exp(-t) * a;
   }
 
-  // 2-parameter Nelder–Mead minimiser
+  // Nelder–Mead minimiser, 2 parameters
   function nelderMead(f, x0, step = 0.3, iters = 600) {
     let P = [x0, [x0[0] + step, x0[1]], [x0[0], x0[1] + step]].map((p) => ({ p, v: f(p) }));
     const at = (a, b, k) => [a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1])];
@@ -37,9 +35,9 @@
     return P[0].p;
   }
 
-  /* points: [{ t: age (years), p: observed share in CS1 (0–1), w: weight (bridges) }]
-     returns { beta, eta, median, mean, rmse, departed } or { departed: false } when nothing
-     has left CS1 yet (no curve can be fitted), or null with no data. */
+  /* points: [{ t: age (years), p: actual CS1 share (0–1), w: bridges }]
+     Returns { departed, beta, eta, median, mean, rmse }, { departed: false } if nothing has left CS1,
+     or null with no data. */
   function fit(points) {
     const pts = points.filter((d) => d.w > 0 && d.t > 0 && isFinite(d.p));
     if (!pts.length) return null;
@@ -56,7 +54,7 @@
       // keep the search inside the bounds
       return L + 1e3 * (Math.abs(lb - clamp(lb, LB)) + Math.abs(le - clamp(le, LE)));
     };
-    // start from a weighted straight-line fit of ln(−ln p) on ln t
+    // start: weighted straight-line fit of ln(−ln p) on ln t
     let W = 0, mx = 0, my = 0;
     const lin = pts.map((d) => { const p = Math.min(0.995, Math.max(0.005, d.p)); return { x: Math.log(d.t), y: Math.log(-Math.log(p)), w: d.w }; });
     lin.forEach((d) => { W += d.w; mx += d.w * d.x; my += d.w * d.y; }); mx /= W; my /= W;
@@ -74,8 +72,8 @@
     };
   }
 
-  /* Chart: observed CS1 share by age band (dots sized by bridges, joined by a line) and the
-     fitted curve from 0 to 100 years, with the median marked when it is inside the range.
+  /* Chart: actual CS1 share per age band (dots sized by bridges) & the predicted curve (0–100 years),
+     with the median marked when inside the range.
      cfg: { points: [{ t, p, w, label }], model (from fit), tip(i) -> html, onHover(html|null, x, y),
             ariaLabel } */
   function chart(box, cfg) {
@@ -95,8 +93,7 @@
     if (m && m.departed) {
       if (m.median <= 100) {
         s += `<path class="wb-med" d="M${mL} ${y(0.5)} H${x(m.median).toFixed(1)} V${mT + ph}"/>`;
-        // The curve is above 0.5 before the median and below it after, so the label goes where the
-        // curve is not: above-right of the guide, or below-left when the median is near the axis end.
+        // median label where the curve isn't: above-right of the guide, or below-left near the axis end
         const left = x(m.median) > mL + pw * 0.7;
         s += `<text class="wb-medlbl" x="${(x(m.median) + (left ? -6 : 6)).toFixed(1)}" y="${(y(0.5) + (left ? 16 : -6)).toFixed(1)}" text-anchor="${left ? "end" : "start"}">Median ${cfg.fmt(m.median)} years</text>`;
       }

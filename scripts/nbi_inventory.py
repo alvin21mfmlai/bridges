@@ -112,18 +112,17 @@ def load(con, folder, work):
                THEN round(len_m::DOUBLE * width_m::DOUBLE, 2) * {SQFT_PER_M2} END AS area_sqft
         FROM d""")
     os.remove(tmp)
-    # Structure numbers spelled with and without leading zeros in the same year of the element
-    # data are two bridges (table splitk, from prepare_nbi.py): keep their zeros here too.
+    # numbers spelled with & without leading zeros in the same year of the element data are two
+    # bridges (table splitk, from prepare_nbi.py): keep their zeros here too.
     con.execute("CREATE TEMP TABLE elsp AS SELECT DISTINCT st, repeat('0', pad) || sn AS raw FROM y")
     con.execute("""ALTER TABLE inv_raw ADD COLUMN el_spelling BOOLEAN DEFAULT false;
                    UPDATE inv_raw SET el_spelling = true FROM elsp
                    WHERE elsp.st = inv_raw.st AND elsp.raw = repeat('0', inv_raw.pad) || inv_raw.k""")
     con.execute("DROP TABLE elsp")
     con.execute("UPDATE inv_raw SET k = repeat('0', inv_raw.pad) || inv_raw.k FROM splitk WHERE splitk.st = inv_raw.st AND splitk.k = inv_raw.k")
-    # one row per bridge and year. Where the inventory has the number spelled two ways in a year
-    # (the element data never does), prefer the spelling the element data uses (AR "3001" and
-    # "000000000003001" in 2015-2016); then a record with a usable position, then one with a deck
-    # area; the remaining columns only make the pick independent of the order rows are read in
+    # one row per bridge & year. Number spelled two ways in a year of the inventory (never in the
+    # element data): prefer the element data's spelling (AR "3001" & "000000000003001" in 2015-2016),
+    # then a usable position, then a deck area. Other columns only make the pick independent of read order.
     con.execute("""
         CREATE TABLE inv AS SELECT st, yr, k, lat, lon, rough_ok AS pos_ok, yb, area_sqft FROM (
           SELECT *, row_number() OVER (PARTITION BY st, k, yr ORDER BY el_spelling DESC, rough_ok DESC,
@@ -155,7 +154,7 @@ def _check_boundaries(con):
         inside = shapely.contains_xy(g, lon, lat)
         if inside.all():
             continue
-        # distance outside, in km, on a plane scaled for longitude at the state's mid-latitude
+        # km outside, on a plane scaled for longitude at the state's mid-latitude
         c = math.cos(math.radians(g.centroid.y))
         gs = scale(g, xfact=c, yfact=1, origin=(0, 0))
         for i in np.nonzero(~inside)[0]:
@@ -184,8 +183,8 @@ def fill_age_and_area(con):
                    WHERE y.age IS NULL AND i.st = y.st AND i.k = y.sn AND i.yr = y.yr AND i.yb IS NOT NULL""")
     con.execute("""UPDATE y SET area = i.area_sqft FROM inv i
                    WHERE y.area IS NULL AND i.st = y.st AND i.k = y.sn AND i.yr = y.yr AND i.area_sqft IS NOT NULL""")
-    # year built: the most common one among the bridge's records (ties: the latest); deck area:
-    # from its latest year (ties: the largest)
+    # year built: most common among the bridge's records (ties: latest). Deck area: its latest year
+    # (ties: largest)
     con.execute("""CREATE TEMP TABLE ref AS
                    SELECT st, sn, b.yb, a.area FROM
                      (SELECT st, sn, arg_max(yb, n * 10000 + yb) AS yb FROM
@@ -207,19 +206,18 @@ def write_locations(con, out_dir, years_all, write_json):
     """Write <out_dir>/<ST>/bridges.json for every bridge in the element data.
 
     Columns (one entry per bridge, sorted by id):
-      id    structure number with spaces and leading zeros removed (the key used everywhere); the
-            zeros stay where both spellings occur in the same year, as those are two bridges
+      id    structure number without spaces & leading zeros (the key used everywhere). The zeros
+            stay where both spellings occur in the same year, as those are two bridges
       lat, lon  position in degrees × 1e5 (integers), from the bridge's latest NBI year with a usable
-            position; null if it never has one
-      nbi   bit mask of the years in which the bridge is in the NBI inventory (bit 0 = first year)
-      el    bit mask of the years in which it has element data
-      flag  0 = position from its latest NBI year; 1 = latest NBI year unusable, position from an
-            earlier year; 2 = no usable position; 3 = not found in the NBI inventory
-    moved: {"<row>": [[firstYear, lastYear, lat, lon], ...]} for years whose usable position differs
-           by more than MOVE_KM from lat/lon (relocations and coordinate corrections).
+            position (null if it never has one)
+      nbi   bit mask of the years the bridge is in the NBI inventory (bit 0 = first year)
+      el    bit mask of the years it has element data
+      flag  0 = position from its latest NBI year, 1 = latest NBI year unusable (position from an
+            earlier year), 2 = no usable position, 3 = not in the NBI inventory
+    moved: {"<row>": [[firstYear, lastYear, lat, lon], ...]} for years whose usable position is more
+           than MOVE_KM from lat/lon (relocations & coordinate fixes).
 
-    Also writes <out_dir>/all-bridges.json, every bridge with a usable position in one file, for the
-    "Every bridge" view of the step 1 map (see write_national).
+    Also writes <out_dir>/all-bridges.json (see write_national).
     """
     y0 = years_all[0]
     el = con.execute("SELECT st, sn, list(DISTINCT yr) FROM y GROUP BY st, sn").fetchall()
@@ -276,12 +274,12 @@ def write_locations(con, out_dir, years_all, write_json):
 def write_national(out_dir, points, write_json):
     """Write <out_dir>/all-bridges.json: every bridge in the element data with a usable position.
 
-    It feeds the "Every bridge" view of the step 1 map, a national preview, so positions are rounded
-    to 0.01 degree (about 1 km, finer than a pixel at that scale), which halves the file.
-      first   first year with element data; `last` values are offsets from it
-      states  state codes in order, and count: the number of bridges of each, in the same order
-      lon, lat  degrees x 100, delta-encoded over the whole list (each value minus the one before);
-            bridges grouped by state, then sorted by longitude and latitude
+    Feeds the "Every bridge" view of the step 1 map (a national preview), hence positions rounded to
+    0.01 degree (about 1 km, finer than a pixel at that scale), which halves the file.
+      first   first year with element data (`last` values are offsets from it)
+      states  state codes in order, & count: the number of bridges of each, same order
+      lon, lat  degrees × 100, delta-encoded over the whole list (each value minus the one before),
+            bridges grouped by state, then sorted by longitude & latitude
       last    latest year with element data, as an offset from `first`
     """
     first = min(p[3] for p in points)
@@ -306,25 +304,24 @@ def _sig3(v):
 
 
 def write_element_locations(con, out_dir, base_year, age_min, age_max, write_json, tiebreak):
-    """Write <out_dir>/<ST>/loc/<EN>.json(.gz): which bridges have the element and their record
-    for every data year, so the site can map the bridges of any period.
+    """Write <out_dir>/<ST>/loc/<EN>.json(.gz): the bridges with the element & their record for every
+    data year, so the site can map the bridges of any period.
 
-    One record per bridge, element and year, picked as in prepare_nbi.py (positive quantity first,
-    then the larger quantity). Consecutive years with identical values (the element is usually
-    inspected every two years and carried over in between) are stored once as a run.
+    One record per bridge, element & year, picked as in prepare_nbi.py (positive quantity first, then
+    the larger quantity). Consecutive years with identical values (elements are usually inspected every
+    two years & carried over in between) are stored once as a run.
 
-      base   first data year; run years are offsets from it
-      row    for each bridge: its row in <ST>/bridges.json (sorted ids), delta-encoded
-             (each value is the difference from the previous row)
-      nrun   for each bridge: how many runs it has (runs are listed bridge by bridge)
-      Per run, one column each (stored as columns because they compress far better):
-      yy     y0·100 + y1, as offsets from base (first and last year of the run)
+      base   first data year (run years are offsets from it)
+      row    per bridge: its row in <ST>/bridges.json (sorted ids), delta-encoded
+      nrun   per bridge: number of runs (runs listed bridge by bridge)
+      Per run, one column each (columns compress far better):
+      yy     y0·100 + y1, offsets from base (first & last year of the run)
       yb     year built (0 if unknown)
-      q      element quantity in the element's unit, to 3 significant figures
+      q      element quantity in the element's unit, 3 significant figures
       s1, s2, s3  CS1, CS2, CS3 share in 0.1% (CS4 = 1000 − the others)
       ex     exclusion: 0 none, 1 no quantity, 2 quantity check, 3 no deck area, 4 no age
-    Age at a record year = year − year built; ages outside age_min..age_max are left out as in
-    the charts ("age out of range"), which the site checks itself.
+    Age at a record year = year − year built. Ages outside age_min..age_max are left out as in the
+    charts ("age out of range"), checked by the site itself.
     """
     con.execute(f"""
         CREATE TABLE locrec AS
