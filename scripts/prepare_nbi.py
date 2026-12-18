@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pre-build the site's data files from the NBI element export.
 
-    python scripts/prepare_nbi.py <summary_states_nbi_data.zip | extracted folder> [<nbi_inventory folder>]
+    python scripts/prepare_nbi.py <summary_states_nbi_data.zip | extracted folder> [<nbi_inventory folder> [<weather cells folder>]]
 
 Reads every <STATE>/bridge_element_yearly.csv (by_element/ holds the same rows, ignored) and writes
 gzip JSON files (<name>.json.gz) to public/data/:
@@ -15,7 +15,10 @@ gzip JSON files (<name>.json.gz) to public/data/:
     all-bridges.json      every bridge with a position (the "Every bridge" view)
     <ST>/loc/<EN>.json    bridges with that element & their record per data year (bridge map, forecast)
     <ST>/health.json      every bridge's health score inputs per data year (see scripts/health.py)
+    <ST>/traffic.json     every bridge's ADT, truck share & future ADT per inventory year (see scripts/traffic.py)
     The inventory folder also fills missing ages & deck areas.
+    With the weather cells folder as well (see scripts/weather.py):
+    <ST>/weather.json     freeze-thaw cycles, cold days, precipitation & wet days at every bridge's grid cell
 
 Profile rule, per state × element type × period:
   - Each bridge counts once, at its latest data year inside the period.
@@ -119,7 +122,7 @@ def fit_inputs(st, files):
                     for en, f in sorted(files.items())}}
 
 
-def main(src, inv_dir=None):
+def main(src, inv_dir=None, cells_dir=None):
     t0 = time.time()
     pattern, tmp = source_glob(src)
     work = tempfile.mkdtemp(prefix="nbi_db_")
@@ -322,6 +325,21 @@ def main(src, inv_dir=None):
         import health
         nh, hrec, hruns = health.write_health(con, OUT, MIN_YEAR, write_json, TIEBREAK_Y.replace("y.", ""))
         print(f"wrote health.json for {nh} states: {hrec:,} bridge scores stored as {hruns:,} runs")
+        import traffic
+        tsum, truns = traffic.write_traffic(con, OUT, write_json)
+        for st, v in tsum.items():
+            if st in states_index:
+                states_index[st]["traffic"] = v
+        print(f"wrote traffic.json for {len(tsum)} states: {sum(v['bridges'] for v in tsum.values()):,} bridges, "
+              f"{truns:,} runs")
+        if cells_dir:
+            import weather
+            wsum = weather.write_weather(con, OUT, cells_dir, MIN_YEAR, write_json)
+            for st, v in wsum.items():
+                if st in states_index:
+                    states_index[st]["weather"] = v
+            print(f"wrote weather.json for {len(wsum)} states: {sum(v['bridges'] for v in wsum.values()):,} bridges "
+                  f"in {sum(v['cells'] for v in wsum.values()):,} grid cells")
 
     write_json(os.path.join(OUT, "index.json"),
                {"generated": time.strftime("%Y-%m-%d"), "source": os.path.basename(src.rstrip("/")),
@@ -337,7 +355,7 @@ def main(src, inv_dir=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) not in (2, 3, 4):
         sys.exit(__doc__)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    main(sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else None)
+    main(*sys.argv[1:])

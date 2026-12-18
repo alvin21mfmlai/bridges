@@ -208,6 +208,37 @@ select:hover{border-color:#6b6b6b}
 .wb-obs{fill:none;stroke:#1d3047;stroke-width:1.6;stroke-linejoin:round}
 .wb-dot{fill:#1d3047;stroke:#fff;stroke-width:1.2}
 .wb-dot.on{fill:#e8892b}
+.im-line,.im-curve{fill:none;stroke-width:2.4;stroke-linejoin:round}
+.im-iqr{stroke-width:1.4;stroke-opacity:.55;fill:none}
+.im-dot{stroke:#fff;stroke-width:1}
+.im-pt{fill-opacity:.85;stroke:#fff;stroke-width:1}
+.im-med{fill:#fff;stroke-width:2.2}
+.im-hit{fill:transparent}
+.im-hit:hover{fill:rgba(16,24,40,.04)}
+.im-seg button:disabled{color:var(--text-muted);background:var(--bg-zebra);cursor:not-allowed}
+.im-band{fill-opacity:.09;stroke:none}
+.im-lbl{font-size:12.5px;font-weight:600}
+.im-lbl,.im-cross,.im-gapv,.im-reflbl{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.im-gap.up{fill:#3d7a3a}
+.im-gap.down{fill:#b8452e}
+.im-gap.flat{fill:#98a2b3}
+.im-gapv{font-size:11px;font-weight:600;fill:#344054}
+.im-side{font-size:11.5px;font-weight:600}
+.im-side.up{fill:#3d7a3a}
+.im-side.down{fill:#b8452e}
+.im-na{font-size:12px;fill:#98a2b3}
+.im-ref{stroke:#5c6670;stroke-width:1.2;stroke-dasharray:5 4}
+.im-reflbl{font-size:11.5px;fill:#5c6670}
+.im-cross{font-size:11.5px;font-weight:700}
+.im-ch{margin:0;font-size:15px;font-weight:600}
+.im-check{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);margin:2px 0 8px;cursor:pointer}
+.im-verdict{margin:4px 0 14px;padding:14px 16px;border:1px solid var(--tl);border-left:5px solid var(--tc);border-radius:10px;background:var(--tp)}
+.im-verdict .v-main{margin:0;font-size:18px;line-height:1.45;color:var(--text)}
+.im-verdict .v-main b{color:var(--tc)}
+.im-verdict .v-sub{margin:6px 0 0;font-size:13px;color:var(--text-muted)}
+.im-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:720px){.im-stats{grid-template-columns:minmax(0,1fr)}}
+.im-stats .wb-stat .k{text-transform:none;letter-spacing:0;font-size:13px;display:flex;align-items:center;gap:6px}
 .wb-med{fill:none;stroke:#0071b8;stroke-width:1;stroke-dasharray:4 4}
 .wb-medlbl{font-size:12px;fill:#0071b8;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
 .wb-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--text-muted);margin:0 0 6px}
@@ -418,12 +449,13 @@ footer a{color:var(--text-muted)}
 .pane-title{margin:0 0 6px;font-size:18px;font-weight:600}
 
 /* ---------- analysis tabs & feature cards ----------
-   Each tab has its own colour (Data Insights teal, Deterioration Analytics indigo, Bridge Health blue).
+   Each tab has its own colour (Data Insights teal, Deterioration Analytics indigo, Bridge Health blue,
+   Impact Analytics green).
    Each feature is a card with that colour on its left edge, a tinted header strip & a numbered badge. */
 #tab-insights,#pane-insights{--tc:#0a7f86;--tt:#e6f4f4;--tl:#b5dcdd;--tp:#f5fafa}
 #tab-analytics,#pane-analytics{--tc:#4b45b0;--tt:#eeedfa;--tl:#cbc8ef;--tp:#f7f7fd}
 #tab-bridge,#pane-bridge{--tc:#1f6fb2;--tt:#e8f1fa;--tl:#bcd6ee;--tp:#f6f9fd}
-#tab-advanced,#pane-advanced{--tc:#5c6670;--tt:#eff1f3;--tl:#d5dadd;--tp:#f8f9fa}
+#tab-impact,#pane-impact,#tab-bimpact,#pane-bimpact{--tc:#3d7a3a;--tt:#ebf4ea;--tl:#c5dfc3;--tp:#f6faf5}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;margin:0 0 14px;overflow:visible}
 .tabs button[hidden]{display:none}
 .tabs button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:1px solid var(--border-subtle);border-radius:10px;padding:12px 16px;margin:0;background:#fff;text-align:left;white-space:normal;color:var(--text);transition:border-color .15s,background .15s}
@@ -814,7 +846,8 @@ table.data tr.hl td{background:var(--accent-muted)}
         <!-- <button role="tab" id="tab-analytics" data-tab="analytics" aria-controls="pane-analytics" aria-selected="false" tabindex="-1"><span class="t-name">Basic Analytics</span><span class="t-sub">Weibull and Markov deterioration models fitted to the data</span></button> -->
          <button role="tab" id="tab-analytics" data-tab="analytics" aria-controls="pane-analytics" aria-selected="false" tabindex="-1"><span class="t-name">Deterioration Analytics</span><span class="t-lvl">Element type level</span><span class="t-sub">How fast elements deteriorate with age</span></button>
         <button role="tab" id="tab-bridge" data-tab="bridge" aria-controls="pane-bridge" aria-selected="false" tabindex="-1" hidden><span class="t-name">Bridge Health</span><span class="t-lvl">Bridge level</span><span class="t-sub">Health scores for whole bridges</span></button>
-        <button role="tab" id="tab-advanced" data-tab="advanced" aria-controls="pane-advanced" aria-selected="false" tabindex="-1"><span class="t-name">Advanced Analytics</span><span class="t-sub">More analytics, coming soon</span></button>
+        <button role="tab" id="tab-impact" data-tab="impact" aria-controls="pane-impact" aria-selected="false" tabindex="-1"><span class="t-name">Impact Analytics</span><span class="t-lvl">Element type level</span><span class="t-sub">How traffic &amp; weather change time in CS1</span></button>
+        <button role="tab" id="tab-bimpact" data-tab="bimpact" aria-controls="pane-bimpact" aria-selected="false" tabindex="-1" hidden><span class="t-name">Impact Analytics</span><span class="t-lvl">Bridge level</span><span class="t-sub">How traffic &amp; weather change bridge health</span></button>
       </div>
 
       <!-- Data Insights: condition by bridge age (3D profiles) -->
@@ -1030,7 +1063,6 @@ table.data tr.hl td{background:var(--accent-muted)}
         </div>
       </div>
 
-      <!-- Advanced Analytics: content in #advancedBody, renderAdvancedAnalytics(ctx) runs on every selection change -->
       <!-- Bridge Health (bridge level): drawHealth(), data from data/<ST>/health.json (scripts/health.py) -->
       <div class="tab-pane" role="tabpanel" id="pane-bridge" aria-labelledby="tab-bridge" hidden>
         <nav class="feat-nav" aria-label="Features in Bridge Health"><span>In this view:</span>
@@ -1147,13 +1179,86 @@ table.data tr.hl td{background:var(--accent-muted)}
         </section>
       </div>
 
-      <div class="tab-pane" role="tabpanel" id="pane-advanced" aria-labelledby="tab-advanced" hidden>
-        <div id="advancedBody">
-          <section class="feature" aria-labelledby="h-adv">
-            <div class="pane-head"><div><p class="feat-kicker">Advanced Analytics</p><h3 class="pane-title" id="h-adv">Coming soon</h3></div></div>
-            <div class="placeholder"><p><b>More prediction models will appear here.</b></p><p class="ctx" data-ctx></p></div>
-          </section>
-        </div>
+      <!-- Impact Analytics (element type level): renderImpactEl(), impact.js with data/<ST>/loc/<EN>.json, traffic.json & weather.json -->
+      <div class="tab-pane" role="tabpanel" id="pane-impact" aria-labelledby="tab-impact" hidden>
+        <section class="feature" id="imSec" aria-labelledby="h-im">
+          <div class="pane-head">
+            <div><p class="feat-kicker"><span class="feat-badge">1</span>Impact Analytics</p><h3 class="pane-title" id="h-im">Time in CS1 by group</h3><div class="prof-facts" id="imFacts"></div></div>
+            <div class="tools"><button class="btn" id="imCsv" disabled>Download CSV</button></div>
+          </div>
+          <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
+            <p class="lead">Does traffic or weather make this element deteriorate sooner?</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in seeing whether traffic or weather shortens an element's time in CS1, <b>hence planning earlier repairs</b>.</span></p>
+            <div class="fi-how">How to read</div>
+            <p>Bridges are split into three equal groups (low, medium &amp; high) of the factor picked below.</p>
+            <p>Each line shows the share of the element still in CS1 (good) as bridges get older.</p>
+            <p>A line that drops sooner means faster deterioration.</p>
+          </div></div>
+          <div class="mode-row">
+            <span class="lbl" id="imLbl">Compare by</span>
+            <div class="seg im-seg" id="imSeg" role="group" aria-labelledby="imLbl"></div>
+          </div>
+          <p class="mode-help" id="imHelp"></p>
+          <div class="im-verdict" id="imVerdict" hidden></div>
+          <div class="wb-stats im-stats" id="imStats"></div>
+          <div class="findings" id="imFind" hidden></div>
+          <p class="wb-warn" id="imWarn" hidden></p>
+          <div class="chart-card">
+            <h4 class="im-ch">Share of the element still in CS1 (good) by age</h4>
+            <p class="csub" id="imSub"></p>
+            <label class="im-check"><input type="checkbox" id="imDots"> Show the actual data (dots, bigger = more bridges)</label>
+            <div class="wb-legend" id="imLegend"></div>
+            <div class="wb-box" id="imBox"></div>
+          </div>
+          <p class="hs-note" id="imNote" hidden></p>
+          <details class="prof-tbl">
+            <summary>Table: actual and predicted values by group &amp; age band</summary>
+            <div class="tbl-wrap"><table class="data" id="imTable"></table></div>
+          </details>
+        </section>
+      </div>
+
+      <!-- Impact Analytics (bridge level): renderImpactBr(), impact.js with health.json, traffic.json & weather.json -->
+      <div class="tab-pane" role="tabpanel" id="pane-bimpact" aria-labelledby="tab-bimpact" hidden>
+        <section class="feature" id="ibSec" aria-labelledby="h-ib">
+          <div class="pane-head">
+            <div><p class="feat-kicker"><span class="feat-badge">1</span>Impact Analytics</p><h3 class="pane-title" id="h-ib">Health by age, by group</h3><div class="prof-facts" id="ibFacts"></div></div>
+            <div class="tools"><button class="btn" id="ibCsv" disabled>Download CSV</button></div>
+          </div>
+          <div class="feat-intro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5.2" r="1.6" fill="currentColor"/><rect x="8.6" y="8.2" width="2.8" height="8.4" rx="1.2" fill="currentColor"/></svg></span><div>
+            <p class="lead">Do busier or colder bridges have lower health at the same age?</p>
+            <p class="feat-value"><span class="fv-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="10" r="3.1" fill="currentColor"/></svg></span><span class="fv-tag">Value</span><span class="fv-txt">To assist bridge engineers in seeing whether busier or colder bridges lose health faster, <b>hence targeting inspections &amp; budgets</b>.</span></p>
+            <div class="fi-how">How to read</div>
+            <p>Bridges are split into three equal groups (low, medium &amp; high) of the factor picked below.</p>
+            <p>Groups are compared at the same age, since older bridges score lower anyway.</p>
+            <p>Health score (BHI): 100% means every element is in CS1 (good).</p>
+          </div></div>
+          <div class="mode-row">
+            <span class="lbl" id="ibLbl">Compare by</span>
+            <div class="seg im-seg" id="ibSeg" role="group" aria-labelledby="ibLbl"></div>
+          </div>
+          <p class="mode-help" id="ibHelp"></p>
+          <div class="im-verdict" id="ibVerdict" hidden></div>
+          <div class="wb-stats im-stats" id="ibStats"></div>
+          <div class="findings" id="ibFind" hidden></div>
+          <div class="chart-card">
+            <h4 class="im-ch">Average health score by age</h4>
+            <p class="csub">One line per group, per 10-year age group. A lower line means poorer health.</p>
+            <label class="im-check"><input type="checkbox" id="ibSpread"> Show the spread (shading covers the middle half of the bridges)</label>
+            <div class="wb-legend" id="ibLegend"></div>
+            <div class="hs-box" id="ibBox"></div>
+          </div>
+          <div class="chart-card">
+            <h4 class="im-ch" id="ibGapTitle">Gap at each age</h4>
+            <p class="csub" id="ibGapSub"></p>
+            <div class="hs-box im-gapbox" id="ibGapBox"></div>
+          </div>
+          <p class="hs-note" id="ibNote" hidden></p>
+          <details class="prof-tbl">
+            <summary>Table: the three groups at a glance</summary>
+            <div class="tbl-wrap"><table class="data" id="ibTable"></table></div>
+          </details>
+        </section>
       </div>
     </div>
   </section>
@@ -1228,6 +1333,7 @@ table.data tr.hl td{background:var(--accent-muted)}
 <script src="weibull.js"></script>
 <script src="markov.js"></script>
 <script src="forecast.js"></script>
+<script src="impact.js"></script>
 <script src="bridgedots.js"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="mapconfig.js"></script>
@@ -1637,22 +1743,23 @@ function renderBridgeLevel() {
   $("#profChange").hidden = false;
   if (bmap) { const [s0, e0] = sel.win.split("-").map(Number); bmap.update({ level: "bridge", st: sel.st, stateName: stIdx.name, en: null, s: s0, e: e0 }); }
   renderBridgeTab();
+  if (tab === "bimpact") renderImpactBr();
 }
-let elTab = "insights"; // element type tab to return to after bridge level
+let elTab = "insights", brTab = "bridge"; // tab to return to at each level
 function setLevelView() {
   const br = sel.lvl === "bridge";
   if (!br) { $("#costBar").hidden = true; costForm(false); }
-  $("#tab-bridge").hidden = !br;
-  ["insights", "analytics", "advanced"].forEach((x) => ($(`#tab-${x}`).hidden = br));
-  $("#tabsLbl").textContent = br ? "View" : "Choose a view";
+  BR_TABS.forEach((x) => ($(`#tab-${x}`).hidden = !br));
+  ["insights", "analytics", "impact"].forEach((x) => ($(`#tab-${x}`).hidden = br));
+  $("#tabsLbl").textContent = "Choose a view";
   $("#chgLvl").textContent = br ? "analysis level" : "element type";
-  if (br && tab !== "bridge") { elTab = tab; setTab("bridge", { hash: false, draw: false }); }
-  else if (!br && tab === "bridge") setTab(elTab, { hash: false, draw: false });
+  if (br && !BR_TABS.includes(tab)) { elTab = tab; setTab(brTab, { hash: false, draw: false }); }
+  else if (!br && BR_TABS.includes(tab)) { brTab = tab; setTab(elTab, { hash: false, draw: false }); }
 }
 
-/* ---------- Deterioration Analytics & Advanced Analytics ----------
-   Both tabs share the selection of steps 1–3. Content goes in renderBasicAnalytics() &
-   renderAdvancedAnalytics(), which run on every selection change. ctx holds:
+/* ---------- Deterioration Analytics & Impact Analytics (element type level) ----------
+   Both tabs share the selection of steps 1–3. renderBasicAnalytics() runs on every selection change,
+   renderImpactEl() when its tab is open. ctx holds:
      ctx.state, ctx.stateName          "TX", "Texas"
      ctx.period                        { key: "2016-2025", start: 2016, end: 2025, years: 10 }
      ctx.element                       { en: 107, name: "Steel Open Girder/Beam", unit: "ft" }
@@ -1853,16 +1960,231 @@ let mrz = 0;
 new ResizeObserver(() => { if (tab === "analytics") { cancelAnimationFrame(mrz); mrz = requestAnimationFrame(drawMarkov); } }).observe($("#mkBox"));
 let wrz = 0;
 new ResizeObserver(() => { if (tab === "analytics") { cancelAnimationFrame(wrz); wrz = requestAnimationFrame(drawWeibull); } }).observe($("#wbBox"));
-function renderAdvancedAnalytics(ctx) {
-  $$("#advancedBody [data-ctx]").forEach((e) => (e.textContent = `They will use the same selection: ${ctx.label}.`));
-}
 function renderOtherTabs() {
   if (!elData || !stIdx || !sel.win) return;
   const ctx = analysisContext();
   renderBasicAnalytics(ctx);
-  renderAdvancedAnalytics(ctx);
-  if (tab === "bridge") renderBridgeTab(); // loads only when the tab is open
+  if (tab === "impact") renderImpactEl(); // loads only when the tab is open
+  if (tab === "bridge") renderBridgeTab();
 }
+
+/* ---------- Impact Analytics (both levels) ----------
+   impact.js does the banding & fitting (notes at its top). The factor picked is shared by both levels.
+   Traffic is the bridge's record in the year compared (the period's last data year at bridge level, the
+   record's own year at element type level). Weather is the long-term average at the bridge. */
+let impF = "adt", imRz = 0, ibRz = 0, im = null, ib = null;
+const impCache = new Map();
+function impactFor(st) {
+  if (!impCache.has(st)) { const p = IMP.load(st, getJSON); p.catch(() => impCache.delete(st)); impCache.set(st, p); }
+  return impCache.get(st);
+}
+// factor values in plain words, at the right precision
+const impNum = (f, v) => (v == null ? "—" : f.src === "traffic" ? int(Math.round(v)) : sig3(v));
+function impRange(f, c, b) {
+  const whole = f.key === "adt"; // whole numbers: the next band starts at the next number
+  if (b === 0) return `${impNum(f, c.c1)} or less`;
+  if (b === 1) return c.c2 <= c.c1 ? "none (equal values)" : whole ? `${impNum(f, c.c1 + 1)} to ${impNum(f, c.c2)}` : `over ${impNum(f, c.c1)} to ${impNum(f, c.c2)}`;
+  return whole ? `${impNum(f, c.c2 + 1)} or more` : `over ${impNum(f, c.c2)}`;
+}
+// the factor buttons of one tab; weather factors are off for a state without weather data
+function impSeg(id, D) {
+  $(id).innerHTML = IMP.FACTORS.map((f) => {
+    const off = D && !IMP.has(D, f);
+    return `<button data-f="${f.key}" aria-pressed="${f.key === impF}"${off ? ` disabled title="No weather data for this state yet"` : ""}>${esc(f.name)}</button>`;
+  }).join("");
+}
+function impHelp(f, D, n, of) {
+  const w = D.weather;
+  const src = f.src === "traffic" ? `NBI item 29${f.key === "adtt" ? " × item 109 (truck share)" : ""}, in ${f.unit}.`
+    : `Long-term average ${w.avg[0]}–${w.avg[1]} at the bridge, in ${f.unit}${f.key === "wet" ? " (days with 1 mm or more)" : f.key === "ft" ? " (days below & above 0 °C)" : f.key === "cold" ? " (days staying below 0 °C)" : ""}.`;
+  return `${f.name}: ${src} ${int(n)} of ${int(of)} bridges have a value.`;
+}
+// a factor whose data this state lacks falls back to the first one it has
+function impPick(D) {
+  if (!IMP.has(D, IMP.factor(impF))) { const f = IMP.FACTORS.find((x) => IMP.has(D, x)); if (f) impF = f.key; }
+  return IMP.factor(impF);
+}
+function impNoData(pre, e) {
+  const msg = /^404 /.test(e.message) ? "Traffic & weather data aren't available for this state yet." : `The traffic & weather data could not be loaded (${esc(e.message)}).`;
+  $(`#${pre}Facts`).innerHTML = `<span>${msg}</span>`;
+  [`#${pre}Find`].forEach((x) => setFindings(x, []));
+  $(`#${pre}Box`).innerHTML = ""; $(`#${pre}Legend`).innerHTML = ""; $(`#${pre}Help`).textContent = ""; $(`#${pre}Seg`).innerHTML = "";
+  $(`#${pre}Csv`).disabled = true; $(`#${pre}Table`).innerHTML = "";
+  if (pre === "im") { $("#imStats").innerHTML = ""; $("#imWarn").hidden = true; }
+}
+$("#imSeg").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-f]"); if (b && !b.disabled) { impF = b.dataset.f; renderImpactEl(); } });
+$("#ibSeg").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-f]"); if (b && !b.disabled) { impF = b.dataset.f; renderImpactBr(); } });
+
+// 10-year age groups for the bridge level charts (5-year bands hold too few bridges per group)
+const AGE10 = [];
+for (let lo = 1; lo <= 91; lo += 10) AGE10.push({ lo, label: `${lo}–${lo + 9}` });
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const verdict = (id, main, sub) => { const el = $(id); el.hidden = !main; el.innerHTML = main ? `<p class="v-main">${main}</p>${sub ? `<p class="v-sub">${sub}</p>` : ""}` : ""; };
+const tileKey = (b, name) => `<svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="${IMP.BANDS[b].col}"/></svg>${esc(cap(name))}`;
+$("#imDots").addEventListener("change", () => drawImpactEl());
+$("#ibSpread").addEventListener("change", () => drawImpactBr());
+
+/* element type level: CS1 Deterioration Modeling per band, from the element's records (loc/<EN>.json) */
+async function renderImpactEl() {
+  if (!stIdx || !sel.win || sel.lvl !== "element" || sel.en == null) return;
+  const st = sel.st, en = sel.en, win = sel.win, key = `${st}|${en}|${win}|${impF}`;
+  if (im && im.key === key) { drawImpactEl(); return; }
+  $("#imFacts").innerHTML = "<span>Loading the traffic &amp; weather data…</span>";
+  let D, loc;
+  try { [D, loc] = await Promise.all([impactFor(st), getJSON(`data/${st}/loc/${en}.json`)]); }
+  catch (e) { if (st === sel.st && en === sel.en) { im = null; impNoData("im", e); verdict("#imVerdict", ""); } return; }
+  if (st !== sel.st || en !== sel.en || win !== sel.win) return;
+  const f = impPick(D), [s, e] = win.split("-").map(Number);
+  impSeg("#imSeg", D);
+  const R = IMP.cs1ByBand(loc, s, e, BINS.age, (row, y) => IMP.value(D, row, f, y));
+  if (R.bands) R.bands.forEach((b) => { b.model = b.n ? WB.fit(b.points) : null; b.use = b.n >= IMP.MIN_N && b.points.length >= 3 && b.model && b.model.departed; });
+  const el = stIdx.elements.find((x) => x.en === en);
+  im = { key: `${st}|${en}|${win}|${f.key}`, f, D, R, unit: elData.unit || "units", name: el ? el.name : elData.name, label: `${el ? el.name : elData.name} in ${stIdx.name}, ${s} to ${e}` };
+  if (tab === "impact") drawImpactEl();
+}
+function drawImpactEl() {
+  if (!im) return;
+  const { f, R } = im, N = f.bands, total = R.recs + R.noValue;
+  $("#imFacts").innerHTML = R.recs ? `<span><b>${int(R.recs)}</b> bridges compared</span><span><b>3</b> groups of ${esc(f.name)}</span>` + (R.noValue ? `<span><b>${int(R.noValue)}</b> with no ${esc(f.adj)} value</span>` : "")
+    : "<span>No bridges with this element have a value for this factor.</span>";
+  $("#imHelp").textContent = R.recs ? impHelp(f, im.D, R.recs, total) : "";
+  $("#imCsv").disabled = !R.recs;
+  if (!R.bands) { verdict("#imVerdict", ""); setFindings("#imFind", []); $("#imStats").innerHTML = ""; $("#imBox").innerHTML = ""; $("#imLegend").innerHTML = ""; $("#imTable").innerHTML = ""; $("#imWarn").hidden = true; $("#imNote").hidden = true; return; }
+  const B = R.bands, c = R.cuts, M = (b) => (b.use ? b.model : null);
+  // measure: the age by which half has left CS1, or 10% when a median is beyond 100 years
+  const half = M(B[0]) && M(B[2]) && M(B[0]).median <= 100 && M(B[2]).median <= 100;
+  const lvl = half ? 0.5 : 0.9, what = half ? "half" : "10%";
+  const tAt = (b) => (M(b) ? M(b).eta * Math.pow(-Math.log(lvl), 1 / M(b).beta) : null);
+  const yrs = (v) => (v == null ? "—" : v > 100 ? "Beyond 100 years" : `${Math.round(v)} years`);
+  const T = B.map(tAt);
+  $("#imLegend").innerHTML = IMP.BANDS.map((x, b) => `<span>${IMP.key(b)}<b>${esc(cap(N[b]))}</b> ${esc(impRange(f, c, b))} ${esc(f.unit)} (${int(B[b].n)} bridges)</span>`).join("");
+  const thin = B.map((b, i) => (b.use ? null : cap(N[i]))).filter(Boolean);
+  const warn = thin.length === 3 ? `No group has enough bridges (${IMP.MIN_N} or more, in 3 or more age bands) to compare.`
+    : thin.length ? `${thin.join(" & ")}: too few bridges or age bands, hence left out of the comparison.` : "";
+  $("#imWarn").hidden = !warn; $("#imWarn").textContent = warn;
+  // the answer in one sentence
+  const nm = esc(im.name);
+  if (T[0] != null && T[2] != null && T[0] <= 100 && T[2] <= 100) {
+    const d = ((T[2] - T[0]) / T[0]) * 100;
+    verdict("#imVerdict", Math.abs(d) < 10
+      ? `${nm}: about the same pace with ${esc(N[2])} &amp; with ${esc(N[0])}. ${cap(what)} has left CS1 by age <b>${Math.round(T[2])}</b> against <b>${Math.round(T[0])}</b>.`
+      : `${nm} stays in CS1 (good) <b>${d > 0 ? "longer" : "shorter"}</b> on bridges with ${esc(N[2])}: ${what} has left CS1 by age <b>${Math.round(T[2])}</b>, against <b>${Math.round(T[0])}</b> with ${esc(N[0])}.`,
+      `${Math.abs(d) < 10 ? "A difference under 10%, hence no clear effect." : `A difference of ${sig3(Math.abs(d))}%. Differences of 10% or more count as clear.`} Bridges are compared at the same ages.`);
+  } else verdict("#imVerdict", `Not enough data to compare ${esc(N[2])} with ${esc(N[0])} for this element.`);
+  $("#imStats").innerHTML = B.map((b, i) => `<div class="wb-stat"><p class="k">${tileKey(i, N[i])}</p><p class="v">${yrs(T[i])}</p><p class="s">Age by which ${what} has left CS1. ${int(b.n)} bridges, ${esc(impRange(f, c, i))} ${esc(f.unit)}.</p></div>`).join("");
+  const fx = [], S50 = B.map((b) => (M(b) ? WB.S(50, M(b).beta, M(b).eta) * 100 : null));
+  if (S50[0] != null && S50[2] != null) fx.push(`Still in CS1 at age 50: ${pct(S50[0])} (${N[0]}), ${pct(S50[1])} (medium), ${pct(S50[2])} (${N[2]}).`);
+  if (M(B[0]) && M(B[2]) && Math.min(M(B[0]).median, M(B[2]).median) <= 100) fx.push(`Median time in CS1: ${yrs(M(B[0]).median)} (${N[0]}) against ${yrs(M(B[2]).median)} (${N[2]}).`);
+  if (R.noValue) fx.push(`${int(R.noValue)} bridges (${fpct((R.noValue / total) * 100)}) have no ${f.adj} value, hence are left out.`);
+  setFindings("#imFind", fx, `${sel.win.replace("-", " to ")}`);
+  $("#imSub").textContent = `Lines are the predicted shares. The dashed line marks ${half ? "50%" : "90%"} still in CS1 (${what} has left), with the age each group reaches it.`;
+  IMP.cs1Chart($("#imBox"), {
+    bands: B, S: WB.S, names: N.map(cap), level: lvl, levelText: `${what} has left CS1`, dots: $("#imDots").checked,
+    ariaLabel: `Share of ${im.label} still in CS1 by age, for ${N.join(", ")}. ${cap(what)} has left CS1 by ${yrs(T[0])}, ${yrs(T[1])} & ${yrs(T[2])}.`,
+    onHover: (u, x, y) => {
+      if (u == null) { hideTip(); return; }
+      let h = `<b>Age ${BINS.age[u].label} years</b>`;
+      B.forEach((b, i) => {
+        const d = b.points.find((p) => p.u === u), m = M(b);
+        h += `<br><span class="m">${esc(cap(N[i]))}:</span> ${m ? `${pct(WB.S(BINS.age[u].lo + 2, m.beta, m.eta) * 100)} predicted` : "not compared"}${d ? `, ${pct(d.p * 100)} actual (${int(d.w)} bridges)` : ""}`;
+      });
+      showTip(h, x, y);
+    },
+  });
+  $("#imNote").hidden = false;
+  $("#imNote").textContent = "Each bridge counts once, at its latest record in the period. Groups can differ in other ways too (e.g. design, repairs), hence these are links, not proven causes.";
+  $("#imTable").innerHTML = `<thead><tr><th>Group</th><th>Age band (years)</th><th>Bridges</th><th>CS1 quantity (${esc(im.unit)})</th><th>Total quantity (${esc(im.unit)})</th><th>Actual in CS1</th><th>Predicted</th></tr></thead><tbody>` +
+    B.flatMap((b, i) => b.points.map((d) => `<tr><td>${esc(cap(N[i]))}</td><td>${d.label}</td><td>${int(d.w)}</td><td>${sig3(d.q1)}</td><td>${sig3(d.tot)}</td><td>${pct(d.p * 100)}</td><td>${b.model && b.model.departed ? pct(WB.S(d.t, b.model.beta, b.model.eta) * 100) : "—"}</td></tr>`)).join("") + "</tbody>";
+}
+$("#imCsv").addEventListener("click", () => {
+  if (!im || !im.R.bands) return;
+  const { f, R } = im, c = R.cuts;
+  const rows = [`# ${im.label}. Groups of ${f.name} (${f.unit}): low ${impRange(f, c, 0)}, medium ${impRange(f, c, 1)}, high ${impRange(f, c, 2)}`,
+    "group,group_range,median_time_in_cs1_years,age_band_years,plotted_age_years,bridges,cs1_quantity,total_quantity,actual_share_cs1,predicted_share_cs1"];
+  R.bands.forEach((b, i) => { const m = b.model && b.model.departed ? b.model : null; b.points.forEach((d) => rows.push([`"${f.bands[i]}"`, `"${impRange(f, c, i)}"`, m ? m.median.toFixed(1) : "", csvRange(d.label), d.t, d.w, Math.round(d.q1), Math.round(d.tot), d.p.toFixed(4), m ? WB.S(d.t, m.beta, m.eta).toFixed(4) : ""].join(","))); });
+  csvDownload(rows, `${sel.st}_EN${sel.en}_${sel.win}_cs1_by_${f.key}.csv`);
+});
+new ResizeObserver(() => { if (tab === "impact") { cancelAnimationFrame(imRz); imRz = requestAnimationFrame(drawImpactEl); } }).observe($("#imBox"));
+
+/* bridge level: health by age per band, bridges with a score in the period's last data year E */
+async function renderImpactBr() {
+  if (!stIdx || !sel.win || sel.lvl !== "bridge") return;
+  const st = sel.st, win = sel.win;
+  $("#ibFacts").innerHTML = "<span>Loading the traffic &amp; weather data…</span>";
+  let D, h;
+  try { [D, h] = await Promise.all([impactFor(st), healthFor(st)]); }
+  catch (e) { if (st === sel.st) { ib = null; impNoData("ib", e); verdict("#ibVerdict", ""); $("#ibStats").innerHTML = ""; $("#ibGapBox").innerHTML = ""; } return; }
+  if (st !== sel.st || win !== sel.win) return;
+  if (h.ver !== costVer) healthScores(h);
+  const f = impPick(D), E = +win.split("-")[1], y = E - h.base;
+  impSeg("#ibSeg", D);
+  const items = []; let scored = 0, noValue = 0;
+  if (y >= 0 && y < h.NY) for (let b = 0; b < h.n; b++) {
+    const x = h.S[b * h.NY + y]; if (x < 0 || !h.yb[b]) continue;
+    const age = E - h.yb[b]; if (age < BINS.aMin || age > BINS.aMax) continue;
+    scored++;
+    const v = IMP.value(D, h.rows[b], f, E); if (v == null) { noValue++; continue; }
+    items.push({ v, age, s: x / 10 });
+  }
+  ib = { key: `${st}|${win}|${f.key}|${costVer}`, f, D, E, scored, noValue, n: items.length, H: items.length ? IMP.healthByAge(items, AGE10) : null };
+  if (tab === "bimpact") drawImpactBr();
+}
+function drawImpactBr() {
+  if (!ib) return;
+  const { f, H, E } = ib, N = f.bands;
+  $("#ibFacts").innerHTML = ib.n ? `<span><b>${int(ib.n)}</b> bridges with ${E} data, aged 1 to 100 years</span><span><b>3</b> groups of ${esc(f.name)}</span>` + (ib.noValue ? `<span><b>${int(ib.noValue)}</b> with no ${esc(f.adj)} value</span>` : "")
+    : `<span>No bridges with ${E} data have a value for this factor.</span>`;
+  $("#ibHelp").textContent = ib.n ? impHelp(f, ib.D, ib.n, ib.scored) : "";
+  $("#ibCsv").disabled = !ib.n;
+  if (!H) { verdict("#ibVerdict", ""); setFindings("#ibFind", []); $("#ibStats").innerHTML = ""; $("#ibBox").innerHTML = ""; $("#ibGapBox").innerHTML = ""; $("#ibLegend").innerHTML = ""; $("#ibTable").innerHTML = ""; $("#ibNote").hidden = true; return; }
+  const c = H.cuts, Bd = H.bands, A = H.matched;
+  $("#ibLegend").innerHTML = IMP.BANDS.map((x, b) => `<span>${IMP.key(b)}<b>${esc(cap(N[b]))}</b> ${esc(impRange(f, c, b))} ${esc(f.unit)} (${int(Bd[b].n)} bridges)</span>`).join("");
+  // the answer in one sentence: age-matched averages of the high & low groups
+  if (A[0] != null && A[2] != null && H.groups) {
+    const d = A[2] - A[0];
+    verdict("#ibVerdict", Math.abs(d) < 1
+      ? `At the same age, bridges with ${esc(N[2])} &amp; bridges with ${esc(N[0])} are <b>about equally healthy</b> (within 1 point).`
+      : `At the same age, bridges with ${esc(N[2])} score <b>${Math.abs(d).toFixed(1)} points ${d > 0 ? "higher" : "lower"}</b> than bridges with ${esc(N[0])}.`,
+      `Average health score at the same ages: ${f1(A[2])} against ${f1(A[0])}, over ${H.groups} ten-year age group${H.groups === 1 ? "" : "s"}. Higher is healthier.`);
+  } else verdict("#ibVerdict", "Too few bridges in each group to compare them at the same age.");
+  $("#ibStats").innerHTML = Bd.map((b, i) => `<div class="wb-stat"><p class="k">${tileKey(i, N[i])}</p><p class="v">${A[i] == null ? "—" : f1(A[i])}</p><p class="s">Average health score at the same ages. ${int(b.n)} bridges, ${esc(impRange(f, c, i))} ${esc(f.unit)}.</p></div>`).join("");
+  const fx = [], D = H.diff, has = D.map((v, u) => ({ v, u })).filter((d) => d.v != null);
+  if (has.length) {
+    const up = has.filter((d) => d.v >= 1).length, down = has.filter((d) => d.v <= -1).length;
+    const same = has.length - up - down;
+    fx.push(`Bridges with ${N[2]} are healthier in ${up}, poorer in ${down}${same ? ` & about the same in ${same}` : ""} of ${has.length} age groups.`);
+    const big = has.reduce((a, d) => (Math.abs(d.v) > Math.abs(a.v) ? d : a));
+    fx.push(`Biggest gap at ages ${AGE10[big.u].label}: ${f1(H.cells[2][big.u].mean)} (${N[2]}) against ${f1(H.cells[0][big.u].mean)} (${N[0]}).`);
+  }
+  const ma = (b) => (b.medAge == null ? "—" : Math.round(b.medAge));
+  if (Bd[0].n && Bd[2].n) fx.push(`Median age: ${ma(Bd[0])} years (${N[0]}), ${ma(Bd[1])} (medium), ${ma(Bd[2])} (${N[2]}).`);
+  if (ib.noValue) fx.push(`${int(ib.noValue)} bridges (${fpct((ib.noValue / ib.scored) * 100)}) have no ${f.adj} value, hence are left out.`);
+  setFindings("#ibFind", fx, `${E} data`);
+  const tipFor = (u) => {
+    let t = `<b>Age ${AGE10[u].label} years, ${E} data</b>`;
+    H.cells.forEach((row, b) => { const d = row[u]; t += `<br><span class="m">${esc(cap(N[b]))}:</span> ${d.n ? `${f1(d.mean)} average, ${int(d.n)} bridges${d.n < IMP.MIN_N ? " (too few to show)" : ""}` : "no bridges"}`; });
+    if (D[u] != null) t += `<br><span class="m">Gap (high − low):</span> ${D[u] > 0 ? "+" : ""}${D[u].toFixed(1)} points`;
+    return t;
+  };
+  const hover = (u, x, y) => (u == null ? hideTip() : showTip(tipFor(u), x, y));
+  IMP.ageChart($("#ibBox"), { cells: H.cells, ageBins: AGE10, names: N.map(cap), spread: $("#ibSpread").checked, onHover: hover, ariaLabel: `Average health score by bridge age in ${E}, for ${N.join(", ")}.` });
+  $("#ibGapTitle").textContent = `Gap at each age: ${N[2]} minus ${N[0]}`;
+  $("#ibGapSub").textContent = `Green bars: bridges with ${N[2]} are healthier at that age. Red bars: poorer. Grey: about the same (within 1 point). A dash: too few bridges to compare.`;
+  IMP.gapChart($("#ibGapBox"), { diff: D, ageBins: AGE10, names: N.map(cap), upText: "Healthier", downText: "Poorer", onHover: hover, ariaLabel: `Gap in average health score between ${N[2]} & ${N[0]}, by age.` });
+  $("#ibNote").hidden = false;
+  $("#ibNote").textContent = `Groups are thirds of these bridges by ${f.what}. Busier or colder bridges can differ in other ways too (e.g. material, design, repairs), hence these are links, not proven causes.`;
+  $("#ibTable").innerHTML = `<thead><tr><th>Group</th><th>${esc(f.name)} (${esc(f.unit)})</th><th>Bridges</th><th>Average health score</th><th>At the same ages</th><th>Median age (years)</th></tr></thead><tbody>` +
+    Bd.map((b, i) => `<tr><td>${esc(cap(N[i]))}</td><td>${esc(impRange(f, c, i))}</td><td>${int(b.n)}</td><td>${f1(b.mean)}</td><td>${f1(A[i])}</td><td>${ma(b)}</td></tr>`).join("") + "</tbody>";
+}
+$("#ibCsv").addEventListener("click", () => {
+  if (!ib || !ib.H) return;
+  const { f, H, E } = ib, c = H.cuts, r = (v) => (v == null ? "" : v.toFixed(1));
+  const rows = [`# ${stIdx.name}, ${E} data. Groups of ${f.name} (${f.unit}): low ${impRange(f, c, 0)}, medium ${impRange(f, c, 1)}, high ${impRange(f, c, 2)}`,
+    "group,group_range,age_group_years,bridges,average_pct,p25_pct,median_pct,p75_pct,gap_high_minus_low_points"];
+  H.cells.forEach((row, b) => row.forEach((d, u) => rows.push([`"${f.bands[b]}"`, `"${impRange(f, c, b)}"`, csvRange(AGE10[u].label), d.n, r(d.mean), r(d.p25), r(d.p50), r(d.p75), r(H.diff[u])].join(","))));
+  csvDownload(rows, `${sel.st}_${sel.win}_health_by_age_by_${f.key}.csv`);
+});
+new ResizeObserver(() => { if (tab === "bimpact") { cancelAnimationFrame(ibRz); ibRz = requestAnimationFrame(drawImpactBr); } }).observe($("#ibBox"));
 
 /* ---------- Bridge Health: health score by data year ----------
    data/<ST>/health.json (scripts/health.py): per bridge & run of years, per unit (sq ft, ft, each),
@@ -2655,7 +2977,7 @@ new ResizeObserver(() => { if (tab === "bridge") { cancelAnimationFrame(baRz); b
 new ResizeObserver(() => { if (tab === "bridge") { cancelAnimationFrame(b3Rz); b3Rz = requestAnimationFrame(drawAge3D); } }).observe($("#b3Box"));
 
 /* ---------- tabs ---------- */
-const TABS = ["insights", "analytics", "bridge", "advanced"];
+const TABS = ["insights", "analytics", "impact", "bridge", "bimpact"], BR_TABS = ["bridge", "bimpact"];
 let tab = "insights";
 function setTab(t, { focus = false, hash = true, draw = true } = {}) {
   if (!TABS.includes(t)) t = "insights";
@@ -2670,6 +2992,8 @@ function setTab(t, { focus = false, hash = true, draw = true } = {}) {
   if (t === "insights") requestAnimationFrame(drawProfiles);
   if (t === "analytics") requestAnimationFrame(() => { drawWeibull(); drawMarkov(); });
   if (t === "bridge") { if (hsStats && hsStats.key === hsKey()) requestAnimationFrame(() => { drawHealth(); drawForecast(); drawAgeAvg(); drawAge3D(); }); else renderBridgeTab(); }
+  if (t === "impact") renderImpactEl();
+  if (t === "bimpact") renderImpactBr();
   if (hash) writeHash();
 }
 $(".tabs").addEventListener("click", (ev) => { const b = ev.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); });
@@ -2888,7 +3212,7 @@ function jump(q) { requestAnimationFrame(() => { const el = $(q); if (el) window
 // #/TX/2016-2025/107 or #/TX/2016-2025/107/analytics (element type), #/TX/2016-2025/bridge (bridge level)
 function writeHash() {
   const lv = sel.lvl === "bridge" ? "bridge" : sel.lvl === "element" ? (sel.en != null ? sel.en : "element") : null;
-  const t = sel.lvl === "element" && sel.en != null && tab !== "insights" && tab !== "bridge" ? tab : null;
+  const t = sel.lvl === "element" && sel.en != null && tab !== "insights" && !BR_TABS.includes(tab) ? tab : sel.lvl === "bridge" && tab === "bimpact" ? "impact" : null;
   const h = "#/" + [sel.st, sel.win, lv, t].filter((x) => x != null).join("/");
   if (location.hash !== h) history.replaceState(null, "", h);
 }
@@ -3141,7 +3465,10 @@ function route(scroll) {
   // older links: #/TX/2016-2025/107/bridge opened the bridge level tab, so they open bridge level
   const lvl = x === "bridge" || (isEn && t === "bridge") ? "bridge" : x === "element" || isEn ? "element" : null;
   const en = isEn ? +x : null;
-  if (lvl === "element") { const want = TABS.includes(t) && t !== "bridge" ? t : "insights"; if (want !== tab) setTab(want, { hash: false }); }
+  // older links: /advanced opened the tab now called Impact Analytics
+  const tt = t === "advanced" ? "impact" : t;
+  if (lvl === "element") { const want = TABS.includes(tt) && !BR_TABS.includes(tt) ? tt : "insights"; if (want !== tab) setTab(want, { hash: false }); }
+  if (lvl === "bridge") { brTab = tt === "impact" ? "bimpact" : "bridge"; if (sel.lvl === "bridge" && brTab !== tab) setTab(brTab, { hash: false }); }
   const S = (st || "").toUpperCase();
   if (!S || !IDX.states[S]) return;
   if (S !== sel.st) { selectState(S, { win, en, lvl, scroll }); return; }

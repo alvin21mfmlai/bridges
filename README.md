@@ -21,7 +21,9 @@ Four steps, top to bottom:
 | --- | --- | --- |
 | Element deterioration analytics | Data Insights | Condition by bridge age (four 3D charts, CS1–CS4) & bridges by condition-state range |
 | | Deterioration Analytics | CS1 Deterioration Modeling (CS1 → CS2) & CS Transition Modeling (CS2 → CS3 → CS4) |
+| | Impact Analytics | Time in CS1 by group (low, medium & high traffic or weather) |
 | Bridge analytics | Bridge Health | Health score (BHI) by data year, health score forecast, average health by age & health by age (3D) |
+| | Impact Analytics | Health by age, by group (low, medium & high traffic or weather) & the gap at each age |
 
 Every feature has key findings, a table or CSV download, and the selection is kept in the URL,
 hence a link opens the same view.
@@ -37,6 +39,7 @@ bridges/
 │   ├── weibull.js              CS1 Deterioration Modeling
 │   ├── markov.js               CS Transition Modeling
 │   ├── forecast.js             health score forecast
+│   ├── impact.js               Impact Analytics (traffic & weather bands)
 │   ├── bridgedots.js           "Every bridge" view (step 1)
 │   ├── bridgemap.js            bridge locations map (step 4)
 │   ├── mapconfig.js            map settings (CARTO key, credits, state border)
@@ -44,12 +47,20 @@ bridges/
 │   ├── geo/states.json.gz      state outlines (bridge map)
 │   ├── assets/                 Bentley Systems logo
 │   ├── vendor/leaflet/         Leaflet 1.9.4
-│   └── data/                   pre-built data (gzip JSON, about 64 MB, 7,786 files)
+│   └── data/                   pre-built data (gzip JSON, about 70 MB, 8,464 files)
 ├── scripts/                    data pipeline (Python)
+│   ├── fhwa_download.py        downloads the FHWA source files (element data & inventory)
+│   ├── build_element_export.py builds the NBI element export (per-state CSVs) from those files
 │   ├── prepare_nbi.py          builds public/data/ from the NBI export
-│   ├── nbi_inventory.py        reads the NBI inventory (positions, year built, deck area)
+│   ├── nbi_inventory.py        reads the NBI inventory (positions, year built, deck area, traffic)
 │   ├── health.py               bridge health scores per data year
+│   ├── traffic.py              traffic per bridge & inventory year (ADT, truck share, future ADT)
+│   ├── noaa_download.py        downloads the NOAA daily weather grids (nClimGrid-Daily)
+│   ├── weather.py              weather per grid cell & year (freeze-thaw, cold days, precipitation, wet days)
 │   └── geo/states-10m.geojson  state outlines, for checking bridge positions
+├── fhwa/                       FHWA source files (local only, in .gitignore)
+├── nbi_export/                 rebuilt element export (local only, in .gitignore)
+├── noaa/                       weather counts per grid cell (local only, in .gitignore)
 ├── middleware.js               team password gate (Vercel)
 ├── package.json                marks middleware.js as an ES module (nothing to install)
 ├── vercel.json                 hosting settings
@@ -69,6 +80,7 @@ libraries (except Leaflet for the map) and exposes one global object.
 | `weibull.js` | `WB` | Fits & draws CS1 Deterioration Modeling: the share of an element still in CS1 by age |
 | `markov.js` | `MK` | Fits & draws CS Transition Modeling: yearly chances of moving CS2 → CS3 → CS4 |
 | `forecast.js` | `FC` | Forecasts every bridge's health score with no repairs, using both methods |
+| `impact.js` | `IMP` | Splits bridges into low, medium & high bands of traffic or weather & draws the Impact Analytics charts |
 | `bridgedots.js` | `BridgeDots` | Projects & paints the "Every bridge" dots (with insets for Puerto Rico & Guam) |
 | `vendor/leaflet/leaflet.js` | `L` | Map library (BSD-2-Clause licence in the folder) |
 | `mapconfig.js` | `MAP_CONFIG` | Your map settings (see [Settings](#settings)) |
@@ -88,6 +100,7 @@ One file holds the following: (a) the page, (b) its styles and (c) the app scrip
 | Bridge Health | `loadHealth()`, `healthFor()`, `healthScores()`, `renderBridgeTab()`, `drawHealth()` |
 | Forecast | `forecastFor()`, `renderForecast()`, `drawForecast()`, `drawBackcheck()` |
 | Health by age | `healthByAge()`, `drawAgeAvg()`, `drawAge3D()` |
+| Impact Analytics | `impactFor()`, `renderImpactEl()`, `drawImpactEl()`, `renderImpactBr()`, `drawImpactBr()` |
 | Unit costs | `setCosts()`, `showCosts()`, `costForm()` |
 | Shared | `setFindings()`, `kfNumbers()`, `csvDownload()`, `sig3()` (3 significant figures) |
 
@@ -97,8 +110,8 @@ One file holds the following: (a) the page, (b) its styles and (c) the app scrip
 | --- | --- |
 | `/#/TX/2016-2025` | Texas, 2016–2025 (no analysis level yet) |
 | `/#/TX/2016-2025/element` | Element deterioration analytics (no element type yet) |
-| `/#/TX/2016-2025/107` | Element type 107 (add `/analytics` for the other tabs) |
-| `/#/TX/2016-2025/bridge` | Bridge analytics |
+| `/#/TX/2016-2025/107` | Element type 107 (add `/analytics` or `/impact` for the other tabs) |
+| `/#/TX/2016-2025/bridge` | Bridge analytics (add `/impact` for Impact Analytics) |
 
 ## Data files (`public/data/`)
 
@@ -108,24 +121,31 @@ Every file is gzip-compressed JSON (`<name>.json.gz`). The browser unpacks each 
 | File | Contents | Loaded when |
 | --- | --- | --- |
 | `index.json.gz` | Jurisdictions, data years & bridge counts | The page opens |
-| `all-bridges.json.gz` | Every bridge with a position (about 290 KB) | "Every bridge" is switched on |
+| `all-bridges.json.gz` | Every bridge with a position (about 335 KB) | "Every bridge" is switched on |
 | `<ST>/index.json.gz` | The state's periods, bridges per year & element types | A state is picked |
 | `<ST>/<EN>.json.gz` | One element type: profile cells & CS quantities by age band | An element type is picked |
 | `<ST>/bridges.json.gz` | Every bridge's position & the years it is in the NBI and the element data | The map opens |
 | `<ST>/loc/<EN>.json.gz` | The bridges with that element & their record in every data year | The map opens (element level), the forecast |
 | `<ST>/health.json.gz` | Every bridge's health score inputs for each data year | Bridge analytics or a map hover box |
 | `<ST>/fit.json.gz` | The inputs of both methods for every element type | The forecast |
+| `<ST>/traffic.json.gz` | Every bridge's ADT, truck share & future ADT for each inventory year | Impact Analytics |
+| `<ST>/weather.json.gz` | Freeze-thaw cycles, cold days, precipitation & wet days at every bridge, yearly & long-term average | Impact Analytics (weather options are off for a state without it) |
 
 The column layout of each file is described at the top of the script that writes it
-(`prepare_nbi.py`, `nbi_inventory.py`, `health.py`).
+(`prepare_nbi.py`, `nbi_inventory.py`, `health.py`, `traffic.py`, `weather.py`).
 
 ## Data pipeline (`scripts/`)
 
 | Script | What it does |
 | --- | --- |
+| `fhwa_download.py` | Downloads the FHWA element data (XML) & inventory files (comma-delimited), per state & year |
+| `build_element_export.py` | Turns those files into the NBI element export (`<ST>/bridge_element_yearly.csv`) |
 | `prepare_nbi.py` | Reads the NBI element export & writes all of `public/data/` (calls the two scripts below) |
-| `nbi_inventory.py` | Reads the FHWA inventory files: positions (items 16 & 17), year built (27), deck area (49 × 52) |
+| `nbi_inventory.py` | Reads the FHWA inventory files: positions (items 16 & 17), year built (27), deck area (49 × 52), traffic (29, 30, 109, 114 & 115) |
 | `health.py` | Works out each bridge's health score inputs for every data year |
+| `traffic.py` | Writes each bridge's traffic for every inventory year (ADTT = ADT × truck share ÷ 100 is worked out in the browser) |
+| `noaa_download.py` | Downloads the NOAA daily weather grids, one file per month, & reduces each to counts per grid cell |
+| `weather.py` | Reduces the monthly weather files & writes each bridge's weather (from its grid cell) |
 
 **Rules:**
 
@@ -147,8 +167,121 @@ python scripts/prepare_nbi.py path/to/summary_states_nbi_data.zip path/to/nbi_in
 - Second argument (optional): the NBI inventory folder, one sub-folder per year (`2015/` …
   `2025/`) with the FHWA state files (e.g. `2025/TX25.txt`). Without it, there are no positions,
   no map and no health scores.
+- Third argument (optional): the weather cells folder from `noaa_download.py` (e.g. `noaa/cells`).
+  Without it, there are no `weather.json` files.
 - Takes about 4–5 minutes and replaces all of `public/data/`. If it stops with "Out of Memory",
   raise the limit first (PowerShell: `$env:NBI_MEMORY_LIMIT = "6GB"`).
+
+### From the FHWA website (`fhwa_download.py` & `build_element_export.py`)
+
+**Why.** The element export (`summary_states_nbi_data.zip`) was a ready-made file, and the steps
+that built it were not kept. These two scripts rebuild it from FHWA's public NBI files, hence the
+whole of `public/data/` can be traced back to the source & refreshed every year (FHWA publishes each
+year's data by 15 June).
+
+**How.** Three steps, run from the repo root:
+
+```
+python scripts/fhwa_download.py --out fhwa
+python scripts/build_element_export.py fhwa/element fhwa/inventory nbi_export
+python scripts/prepare_nbi.py nbi_export fhwa/inventory
+```
+
+1. **`fhwa_download.py`: get the source files.**
+   - Element data 2016–2025: one zip per state & year with one XML file inside
+     ([element.cfm](https://www.fhwa.dot.gov/bridge/nbi/element.cfm)). Each record holds the state,
+     structure number, element number (EN), parent element (EPN, for 510, 515 & 521), total quantity
+     & CS1–CS4.
+   - Inventory 2015–2025: one comma-delimited file per state & year
+     ([ascii.cfm](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm)), the same files `nbi_inventory.py` reads.
+   - Writes `<out>/element/<year>/<year><ST>_ElementData.zip` & `<out>/inventory/<year>/<ST><yy>.txt`.
+   - Files already there are skipped, hence a stopped run can be restarted. Files FHWA doesn't have
+     (e.g. a state with no data that year) are listed at the end.
+   - Options: `--states MN,TX`, `--element-years 2016-2026`, `--inventory-years 2015-2026`, `--out`.
+2. **`build_element_export.py`: rebuild the element export.** One row per element record, in the
+   same layout as the original export (`<ST>/bridge_element_yearly.csv`):
+
+   | Column | From |
+   | --- | --- |
+   | `STATE_CODE`, `STRUCNUM`, `EN`, `EPN`, `TOTALQTY`, `CS1`–`CS4` | The element XML (state code from its FIPS number) |
+   | `ELEMENT_NAME`, `QUANTITY_UNIT` | AASHTO element list held in the script (unknown elements: "Unknown element (EN x)", no unit) |
+   | `DATA_YEAR` | Year of the file |
+   | `QUANTITY_CHECK` | `ok` when CS1 + CS2 + CS3 + CS4 equals the total, `mismatch` otherwise |
+   | `BRIDGE_AGE_YEARS` | Data year − year built (inventory item 27, same year) |
+   | `DECK_AREA_SQFT` | Structure length × deck width (items 49 × 52, in sq ft, same year), as in `nbi_inventory.py` |
+
+   - Bridges are matched to the inventory on structure number without spaces & leading zeros. Age &
+     deck area are left empty when the bridge isn't in that year's inventory, hence `prepare_nbi.py`
+     fills them from the bridge's other years.
+   - A protective coating under two parent elements stays two rows (`prepare_nbi.py` keeps one).
+     Defect records (EN 1000 & up), if any, are skipped.
+3. **`prepare_nbi.py`: pre-build the site's data**, as above.
+
+**Notes:**
+
+- Steps 1 & 2 need only Python (no packages). Downloads are roughly 3 GB. `fhwa/` & `nbi_export/`
+  sit in the repo folder but are in `.gitignore`, hence they're never pushed.
+- Try steps 1 & 2 on one state first (`--states DE`). Run step 3 only with all states, since it
+  replaces all of `public/data/`.
+- Check: the output is byte-identical for the same input, hence `git status public/data` shows what
+  changed vs the current data. Small differences are normal, as FHWA corrects its files during the year.
+- New data year (e.g. 2026): download with `--element-years 2016-2026 --inventory-years 2015-2026`,
+  then run steps 2 & 3.
+- If FHWA changes its links: download the year's state files by hand from the pages above & unzip
+  them into the same folders, with the same file names.
+
+### From the NOAA website (`noaa_download.py` & `weather.py`)
+
+**Why.** Weather per bridge, to see how freeze-thaw cycles, cold days & rainfall affect deterioration
+& BHI. Source: NOAA nClimGrid-Daily, daily minimum & maximum temperature (°C) & precipitation (mm) on
+a 1/24° grid (about 4–5 km, 596 × 1,385 cells, lower 48 states, land only, from 1951). The monthly
+nClimGrid has no daily values, hence it can't count freeze-thaw cycles, cold days or wet days.
+
+**How.** Two steps, run from the repo root (after the FHWA steps above):
+
+```
+pip install numpy netCDF4
+python scripts/noaa_download.py --out noaa --years 2016-2025
+python scripts/prepare_nbi.py nbi_export fhwa/inventory noaa/cells
+```
+
+1. **`noaa_download.py`: get & reduce the weather files.**
+   - One netCDF file per month from [NCEI](https://www.ncei.noaa.gov/data/nclimgrid-daily/access/grids/)
+     (`ncdd-<YYYYMM>-grd-scaled.nc`, about 100 MB each, 120 files for 2016–2025).
+   - Each file is reduced right away to monthly counts per grid cell (`<out>/cells/<YYYYMM>.npz`,
+     a few MB) & then deleted (`--keep` to keep it).
+   - Only final ("scaled") months are used. The latest months stay preliminary for about 3 months,
+     hence they're listed at the end & picked up by a later run (`--prelim` to use them now).
+   - Months already reduced are skipped, hence a stopped run can be restarted.
+2. **`prepare_nbi.py`: pre-build the site's data**, with the cells folder as third argument.
+   `weather.py` writes `<ST>/weather.json.gz`:
+
+   | Measure | Per grid cell & year |
+   | --- | --- |
+   | Freeze-thaw cycles | Days with a minimum below 0 °C & a maximum above 0 °C |
+   | Cold days | Days with a maximum below 0 °C |
+   | Precipitation | Yearly total (mm) |
+   | Wet days | Days with X mm or more, for X = 1, 5, 10 & 25 (`WET_MM`) |
+
+   - Yearly values from 2016 (`MIN_YEAR`), plus the long-term average of every complete year in
+     the cells folder (e.g. 2016–2025).
+   - Each bridge takes the grid cell its position falls in (position as in `bridges.json`). A cell
+     with no data (coast, lake) is replaced by the nearest cell with data within 3 cells (about
+     15 km).
+   - Stored once per grid cell, hence bridges in the same cell share one set of values (about
+     330,000 bridges in about 103,000 cells).
+
+**Notes:**
+
+- Downloads are roughly 12 GB in total, but only one month is on disk at a time. The cells folder
+  is about 0.25 GB. `noaa/` sits in the repo folder but is in `.gitignore`, hence it's never pushed.
+- No weather for Alaska, Hawaii, Puerto Rico & Guam (`cell` = -1), as the grid covers the lower 48
+  states only.
+- Expected size of the new files for all states: about 8 MB for `traffic.json.gz` & 7 MB for
+  `weather.json.gz`. Wet days at one X only (`WET_MM = [1]`) saves about 2 MB.
+- If NOAA changes its links: download the monthly `ncdd-*.nc` files by hand (also on
+  [AWS](https://noaa-nclimgrid-daily-pds.s3.amazonaws.com/index.html)) into `noaa/daily/<year>/`
+  & run `python scripts/weather.py noaa/daily noaa/cells`.
 
 ## Key calculations
 
@@ -200,6 +333,37 @@ The "Check against past years" chart runs the same forecast from the period's fi
 fixed set of bridges with scores in both the first and last year. `forecastFor()` builds the
 forecast once per state & period and shares it between the Bridge Health tab and the map.
 
+**Impact Analytics (`impact.js`).** Do traffic or weather change deterioration? Bridges are compared
+like with like (same state, period, element type & age), in three groups of one factor:
+
+| Factor | Value per bridge |
+| --- | --- |
+| Traffic (ADT) | Item 29, in the year compared |
+| Truck traffic (ADTT) | ADT × truck share (item 109) ÷ 100, only bridges with a truck share |
+| Freeze-thaw cycles, cold days, precipitation, wet days (1 mm or more) | Long-term average at the bridge (`weather.json`) |
+
+- Groups: low, medium & high = the bottom, middle & top third of the bridges compared, by the factor's
+  value (cut at real values, hence equal values stay in one group).
+- Year compared: the period's last data year at bridge level, the record's own year at element type
+  level (each bridge's latest record in the period, as the other charts).
+- Each view opens with a one-sentence answer, then one tile per group & the key findings.
+- Bridge level (10-year age groups, as 5-year bands hold too few bridges per group):
+  - Tiles: each group's age-matched average BHI, over the age groups where all three groups have 20 or
+    more bridges, each age group weighted by its bridges in all groups (hence every group has the same
+    age mix). The answer compares the high & low groups (within 1 point: about equally healthy).
+  - Chart 1: average BHI per group & age group, labelled at the line ends ("Show the spread" adds the
+    interquartile range as shading).
+  - Chart 2: the gap at each age, high group minus low group (green: healthier, red: poorer, grey:
+    within 1 point, dash: fewer than 20 bridges in either group).
+- Element type level: one CS1 curve per group (as CS1 Deterioration Modeling), from the element's
+  records in `loc/<EN>.json`, labelled at the line ends ("Show the actual data" adds the dots).
+  - Measure: the age by which half has left CS1 (median time in CS1), else the age by which 10% has
+    left (when a median is beyond 100 years), marked on the chart with a dashed line.
+  - High & low groups are compared on that measure. A difference of 10% or more counts as clear.
+  - Groups with fewer than 20 bridges or 3 age bands are left out of the comparison.
+- Busier or colder bridges can also differ in material, design & repairs, hence results show links, not
+  proven causes.
+
 ## Settings
 
 | Where | Setting | What it does |
@@ -239,10 +403,12 @@ To change the password, edit `SITE_PASSWORD` & redeploy. Everyone is signed out.
 
 ## Data sources & notes
 
-- **NBI element data & NBI inventory:** Federal Highway Administration (FHWA).
-- **Coverage:** 49 jurisdictions (46 states, DC, Puerto Rico & Guam). No data for Georgia, Iowa,
-  Maryland or Pennsylvania.
-- **Bridges:** 295,532, of which 294,373 (99.6%) have a usable position.
+- **NBI element data & NBI inventory:** Federal Highway Administration (FHWA), from
+  [element.cfm](https://www.fhwa.dot.gov/bridge/nbi/element.cfm) & [ascii.cfm](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm).
+- **Weather:** NOAA NCEI nClimGrid-Daily v1
+  ([product page](https://www.ncei.noaa.gov/products/land-based-station/nclimgrid-daily)).
+- **Coverage:** 53 jurisdictions (50 states, DC, Puerto Rico & Guam).
+- **Bridges:** 335,854, of which 334,759 (99.7%) have a usable position.
 - **Element numbers** not in the element list (88–90, 321, 600–610) show under "Unclassified".
 - **Map shapes:** US Census Bureau boundaries via us-atlas (ISC licence, notice in `usmap.js`).
 - **Basemap:** CARTO Positron or OpenStreetMap, credited on the map.

@@ -1,5 +1,5 @@
 """NBI inventory files (items 8, 16, 17, 27, 49, 52): bridge positions, and age and deck area where
-the element export lacks them.
+the element export lacks them. Also items 29, 30, 109, 114 & 115 (traffic), written by traffic.py.
 
 Used by prepare_nbi.py when it is given the inventory folder:
 
@@ -20,6 +20,14 @@ Positions (items 16 and 17, stored as DDMMSSss and DDDMMSSss):
     us-atlas states-10m, in scripts/geo/states-10m.geojson). A few km outside is normal for
     bridges on state lines and coasts.
 
+Traffic (items 29, 30, 109, 114, 115), kept when the value is usable, else null:
+  adt   item 29 ADT, whole number 0 – 9,999,999
+  yadt  item 30 year of ADT, 1900 – the record's year
+  tp    item 109 truck share (% of ADT), 0 – 99
+  fadt  item 114 future ADT, whole number 0 – 9,999,999
+  yf    item 115 year of future ADT, 1900 – the record's year + 50
+  Files without these columns still load (traffic left null).
+
 Requires: pip install duckdb shapely
 """
 import csv, glob, json, math, os, re
@@ -29,6 +37,9 @@ MAX_OUTSIDE_KM = 10
 MOVE_KM = 0.1          # a year's position is listed separately when it differs by more than this
 SQFT_PER_M2 = 10.7639104
 WANT = ["STRUCTURE_NUMBER_008", "LAT_016", "LONG_017", "YEAR_BUILT_027", "STRUCTURE_LEN_MT_049", "DECK_WIDTH_MT_052"]
+# traffic columns: FHWA header name, else the one header ending with the item number
+TRAFFIC = [("adt", "ADT_029", "_029"), ("yadt", "YEAR_ADT_030", "_030"), ("tp", "PERCENT_ADT_TRUCK_109", "_109"),
+           ("fadt", "FUTURE_ADT_114", "_114"), ("yf", "YEAR_OF_FUTURE_ADT_115", "_115")]
 FIPS = {"AL": "01", "AK": "02", "AZ": "04", "AR": "05", "CA": "06", "CO": "08", "CT": "09", "DE": "10", "DC": "11", "FL": "12",
         "GA": "13", "HI": "15", "ID": "16", "IL": "17", "IN": "18", "IA": "19", "KS": "20", "KY": "21", "LA": "22", "ME": "23",
         "MD": "24", "MA": "25", "MI": "26", "MN": "27", "MS": "28", "MO": "29", "MT": "30", "NE": "31", "NV": "32", "NH": "33",
@@ -53,15 +64,28 @@ def _split_tolerant(line):
         pos += 1
 
 
+def _traffic_index(header):
+    """Column index of each traffic item in header (None if the file lacks it)."""
+    out = []
+    for _, name, suffix in TRAFFIC:
+        if name in header:
+            out.append(header.index(name))
+        else:
+            hits = [i for i, h in enumerate(header) if h.upper().endswith(suffix)]
+            out.append(hits[0] if len(hits) == 1 else None)
+    return out
+
+
 def extract(folder, csv_out):
-    """Write st, yr, sn, lat_s, lon_s, yb, len_m, width_m for every record of every file to csv_out."""
+    """Write st, yr, sn, lat_s, lon_s, yb, len_m, width_m & the traffic items for every record of every
+    file to csv_out. Returns (files, records, files without traffic columns)."""
     files = sorted(glob.glob(os.path.join(folder, "[0-9]" * 4, "*.txt")))
     if not files:
         raise SystemExit(f"no inventory files found under {folder}/<year>/*.txt")
-    n = 0
+    n, no_traffic = 0, 0
     with open(csv_out, "w", newline="") as fo:
         w = csv.writer(fo)
-        w.writerow(["st", "yr", "sn", "lat_s", "lon_s", "yb", "len_m", "width_m"])
+        w.writerow(["st", "yr", "sn", "lat_s", "lon_s", "yb", "len_m", "width_m"] + [t[0] for t in TRAFFIC])
         for path in files:
             yr = int(os.path.basename(os.path.dirname(path)))
             st = os.path.basename(path)[:2].upper()
@@ -69,6 +93,9 @@ def extract(folder, csv_out):
                 lines = f.read().lstrip("﻿").splitlines()
             header = [h.strip().strip("'") for h in lines[0].split(",")]
             idx = [header.index(x) for x in WANT]
+            tidx = _traffic_index(header)
+            if all(i is None for i in tidx):
+                no_traffic += 1
             for line in lines[1:]:
                 if not line.strip():
                     continue
@@ -77,21 +104,24 @@ def extract(folder, csv_out):
                     r = _split_tolerant(line)
                     if len(r) != len(header):
                         continue
-                w.writerow([st, yr] + [r[i].strip() for i in idx])
+                w.writerow([st, yr] + [r[i].strip() for i in idx] + ["" if i is None else r[i].strip() for i in tidx])
                 n += 1
-    return len(files), n
+    return len(files), n, no_traffic
 
 
 def load(con, folder, work):
-    """Create table inv (st, yr, k, lat, lon, pos_ok, yb, area_sqft): one row per bridge and year."""
+    """Create table inv (st, yr, k, lat, lon, pos_ok, yb, area_sqft, adt, yadt, tp, fadt, yf): one row per
+    bridge and year."""
     tmp = os.path.join(work, "inventory.csv")
-    nfiles, nrows = extract(folder, tmp)
+    nfiles, nrows, no_traffic = extract(folder, tmp)
+    if no_traffic:
+        print(f"{no_traffic} of {nfiles} inventory files have no traffic columns (items 29, 30, 109, 114, 115)")
     con.execute(f"""
         CREATE TABLE inv_raw AS
         WITH d AS (
           SELECT st, yr::INTEGER AS yr, ltrim(upper(replace(sn, ' ', '')), '0') AS k,
             (length(replace(sn, ' ', '')) - length(ltrim(replace(sn, ' ', ''), '0')))::UTINYINT AS pad,
-            yb, len_m, width_m,
+            yb, len_m, width_m, adt, yadt, tp, fadt, yf,
             CASE WHEN regexp_full_match(lat_s, '[0-9]{{8}}') AND substr(lat_s,3,2)::INT < 60 AND substr(lat_s,5,2)::INT < 60
                  THEN substr(lat_s,1,2)::INT + substr(lat_s,3,2)::INT/60.0 + substr(lat_s,5,4)::INT/360000.0 END AS lat,
             CASE WHEN regexp_full_match(lon_s, '[0-9]{{9}}') AND substr(lon_s,4,2)::INT < 60 AND substr(lon_s,6,2)::INT < 60
@@ -109,7 +139,13 @@ def load(con, folder, work):
                ELSE lat BETWEEN 24 AND 50 AND lon_abs BETWEEN 66 AND 125 END AS rough_ok,
           CASE WHEN regexp_full_match(yb, '[0-9]{{4}}') AND yb::INT BETWEEN 1700 AND yr THEN yb::INT END AS yb,
           CASE WHEN TRY_CAST(len_m AS DOUBLE) > 0 AND TRY_CAST(width_m AS DOUBLE) >= 0
-               THEN round(len_m::DOUBLE * width_m::DOUBLE, 2) * {SQFT_PER_M2} END AS area_sqft
+               THEN round(len_m::DOUBLE * width_m::DOUBLE, 2) * {SQFT_PER_M2} END AS area_sqft,
+          -- traffic: whole numbers in range, else null
+          CASE WHEN regexp_full_match(adt, '[0-9]{{1,7}}') THEN adt::INTEGER END AS adt,
+          CASE WHEN regexp_full_match(yadt, '[0-9]{{4}}') AND yadt::INT BETWEEN 1900 AND yr THEN yadt::INTEGER END AS yadt,
+          CASE WHEN regexp_full_match(tp, '[0-9]{{1,2}}') THEN tp::INTEGER END AS tp,
+          CASE WHEN regexp_full_match(fadt, '[0-9]{{1,7}}') THEN fadt::INTEGER END AS fadt,
+          CASE WHEN regexp_full_match(yf, '[0-9]{{4}}') AND yf::INT BETWEEN 1900 AND yr + 50 THEN yf::INTEGER END AS yf
         FROM d""")
     os.remove(tmp)
     # numbers spelled with & without leading zeros in the same year of the element data are two
@@ -124,7 +160,7 @@ def load(con, folder, work):
     # element data): prefer the element data's spelling (AR "3001" & "000000000003001" in 2015-2016),
     # then a usable position, then a deck area. Other columns only make the pick independent of read order.
     con.execute("""
-        CREATE TABLE inv AS SELECT st, yr, k, lat, lon, rough_ok AS pos_ok, yb, area_sqft FROM (
+        CREATE TABLE inv AS SELECT st, yr, k, lat, lon, rough_ok AS pos_ok, yb, area_sqft, adt, yadt, tp, fadt, yf FROM (
           SELECT *, row_number() OVER (PARTITION BY st, k, yr ORDER BY el_spelling DESC, rough_ok DESC,
                                        area_sqft IS NOT NULL DESC, area_sqft DESC, yb DESC NULLS LAST,
                                        lat NULLS LAST, lon NULLS LAST, pad) AS rn
