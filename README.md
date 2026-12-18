@@ -47,7 +47,7 @@ bridges/
 │   ├── geo/states.json.gz      state outlines (bridge map)
 │   ├── assets/                 Bentley Systems logo
 │   ├── vendor/leaflet/         Leaflet 1.9.4
-│   └── data/                   pre-built data (gzip JSON, about 70 MB, 8,464 files)
+│   └── data/                   pre-built data (gzip JSON, about 87 MB, 8,571 files)
 ├── scripts/                    data pipeline (Python)
 │   ├── fhwa_download.py        downloads the FHWA source files (element data & inventory)
 │   ├── build_element_export.py builds the NBI element export (per-state CSVs) from those files
@@ -277,7 +277,7 @@ python scripts/prepare_nbi.py nbi_export fhwa/inventory noaa/cells
   is about 0.25 GB. `noaa/` sits in the repo folder but is in `.gitignore`, hence it's never pushed.
 - No weather for Alaska, Hawaii, Puerto Rico & Guam (`cell` = -1), as the grid covers the lower 48
   states only.
-- Expected size of the new files for all states: about 8 MB for `traffic.json.gz` & 7 MB for
+- Expected size of the new files for all states: about 6 MB for `traffic.json.gz` & 8 MB for
   `weather.json.gz`. Wet days at one X only (`WET_MM = [1]`) saves about 2 MB.
 - If NOAA changes its links: download the monthly `ncdd-*.nc` files by hand (also on
   [AWS](https://noaa-nclimgrid-daily-pds.s3.amazonaws.com/index.html)) into `noaa/daily/<year>/`

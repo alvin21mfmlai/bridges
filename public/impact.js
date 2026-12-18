@@ -35,8 +35,10 @@
     }
     return runs;
   }
-  // weather.json -> per bridge row: long-term averages { ft, cold, pr, wet } (null = no weather)
+  // weather.json -> per bridge row: long-term averages { ft, cold, pr, wet } (null = no weather).
+  // null for a state with no bridge on the grid (Alaska, Hawaii, Puerto Rico, Guam)
   function decodeWeather(d) {
+    if (!d.cell.some((c) => c >= 0)) return null;
     const wi = (d.wetMM || []).indexOf(1), out = new Array(d.cell.length);
     d.cell.forEach((c, row) => {
       if (c < 0) return;

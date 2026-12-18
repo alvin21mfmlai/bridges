@@ -1990,7 +1990,7 @@ function impRange(f, c, b) {
 function impSeg(id, D) {
   $(id).innerHTML = IMP.FACTORS.map((f) => {
     const off = D && !IMP.has(D, f);
-    return `<button data-f="${f.key}" aria-pressed="${f.key === impF}"${off ? ` disabled title="No weather data for this state yet"` : ""}>${esc(f.name)}</button>`;
+    return `<button data-f="${f.key}" aria-pressed="${f.key === impF}"${off ? ` disabled title="No weather data for this state (the weather grid covers the lower 48 states)"` : ""}>${esc(f.name)}</button>`;
   }).join("");
 }
 function impHelp(f, D, n, of) {
