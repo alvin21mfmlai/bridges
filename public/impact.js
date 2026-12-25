@@ -25,13 +25,21 @@
   const factor = (k) => FACTORS.find((f) => f.key === k) || FACTORS[0];
 
   /* ---------- data ---------- */
+  // an ADT typed with extra digits (50103 one year, 501030 the next) is left out: above ADT_BIG & over
+  // 3 times the bridge's lowest ADT. Steady high values stay (e.g. 531,000 every year)
+  const ADT_BIG = 400000;
+  function dropTypos(list) {
+    const low = Math.min(...list.map((r) => (r.adt > 0 ? r.adt : Infinity)));
+    list.forEach((r) => { if (r.adt > ADT_BIG && r.adt > 3 * low) r.adt = null; });
+    return list;
+  }
   // traffic.json -> per bridge row: runs { y0, y1, adt, tp } (years as calendar years)
   function decodeTraffic(d, nRows) {
     const runs = new Array(nRows); let row = 0, k = 0;
     for (let i = 0; i < d.row.length; i++) {
       row += d.row[i]; const list = [];
       for (let j = 0; j < d.nrun[i]; j++, k++) list.push({ y0: d.base + Math.floor(d.yy[k] / 100), y1: d.base + (d.yy[k] % 100), adt: d.adt[k], tp: d.tp[k] });
-      runs[row] = list;
+      runs[row] = dropTypos(list);
     }
     return runs;
   }
@@ -56,11 +64,13 @@
     if (!traffic && !weather) throw tErr || new Error("no traffic or weather data");
     return { st, n, ids: B.id, traffic, weather };
   }
-  // the traffic record for year E: the run holding E, else the latest before E
-  function trafficAt(runs, E) {
+  const hasAdt = (r) => r.adt != null, hasShare = (r) => r.tp > 0; // a 0% truck share = not recorded
+  // the traffic record for year E: the run holding E, else the latest before E (only records passing ok)
+  function trafficAt(runs, E, ok = hasAdt) {
     if (!runs) return null;
     let best = null;
     for (const r of runs) {
+      if (!ok(r)) continue;
       if (r.y0 <= E && r.y1 >= E) return r;
       if (r.y1 < E && (!best || r.y1 > best.y1)) best = r;
     }
@@ -69,9 +79,10 @@
   // a bridge's value of factor f (null if unknown)
   function value(D, row, f, E) {
     if (f.src === "traffic") {
-      const r = D.traffic && trafficAt(D.traffic[row], E); if (!r || r.adt == null) return null;
+      const r = D.traffic && trafficAt(D.traffic[row], E); if (!r) return null;
       if (f.key === "adt") return r.adt;
-      return r.tp == null ? null : (r.adt * r.tp) / 100;
+      const t = trafficAt(D.traffic[row], E, hasShare); // latest truck share recorded
+      return t ? (r.adt * t.tp) / 100 : null;
     }
     const w = D.weather && D.weather.rows[row];
     return w && w[f.key] != null ? w[f.key] : null;

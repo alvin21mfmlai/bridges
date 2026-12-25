@@ -4,7 +4,8 @@
     python scripts/prepare_nbi.py <summary_states_nbi_data.zip | extracted folder> [<nbi_inventory folder> [<weather cells folder>]]
 
 Reads every <STATE>/bridge_element_yearly.csv (by_element/ holds the same rows, ignored) and writes
-gzip JSON files (<name>.json.gz) to public/data/:
+gzip JSON files (<name>.json.gz) to public/data/ (built in .tmp/data_new first & moved over once
+complete, hence a stopped run leaves the site's data as it was):
 
     index.json            jurisdictions, years, bridge counts
     <ST>/index.json       a state's element types, valid periods, bridges per period
@@ -47,7 +48,10 @@ MIN_YEAR = 2016  # data years before this are dropped (2015 is too sparse)
 # first, then the largest, then the other values (the pick never depends on read order)
 TIEBREAK_Y = ("(y.tot > 0) DESC NULLS LAST, y.tot DESC NULLS LAST, y.cs1 DESC NULLS LAST, y.cs2 DESC NULLS LAST, "
               "y.cs3 DESC NULLS LAST, y.cs4 DESC NULLS LAST, y.age NULLS LAST, y.area DESC NULLS LAST, y.qc NULLS LAST")
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "data")
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+SITE = os.path.join(ROOT, "public", "data")      # the data the website reads
+OUT = os.path.join(ROOT, ".tmp", "data_new")     # built here first, moved to SITE when complete
+OLD = os.path.join(ROOT, ".tmp", "data_old")     # the previous data, removed after the move
 STATE_NAMES = {
     "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California", "CO": "Colorado",
     "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia", "FL": "Florida", "GA": "Georgia",
@@ -110,6 +114,46 @@ def write_json(path, obj):
     data = json.dumps(obj, separators=(",", ":")).encode("utf-8")
     with open(path + ".gz", "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=9, mtime=0, filename="") as gz:
         gz.write(data)
+
+
+def retry(step, tries=10, wait=3):
+    """Run step(), waiting & trying again while another program (e.g. Dropbox) holds a file open."""
+    for i in range(tries):
+        try:
+            return step()
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            print(f"a file is in use, trying again in {wait} s ({i + 1} of {tries - 1})")
+            time.sleep(wait)
+
+
+def clear(path):
+    if os.path.isdir(path):
+        retry(lambda: shutil.rmtree(path))
+
+
+def publish():
+    """Swap the finished build into public/data. If the swap fails, the previous data stays in place."""
+    clear(OLD)
+    had = os.path.isdir(SITE)
+    try:
+        if had:
+            retry(lambda: os.rename(SITE, OLD))
+        try:
+            retry(lambda: os.rename(OUT, SITE))
+        except OSError:
+            if had:
+                retry(lambda: os.rename(OLD, SITE))
+            raise
+    except OSError as e:
+        sys.exit(f"The new data is ready in {OUT}, but public/data is in use ({e}).\n"
+                 "The website still has its previous data. Close the program using it (e.g. pause Dropbox),\n"
+                 "then replace public/data with that folder, or run this script again.")
+    try:
+        clear(OLD)
+    except OSError:
+        print(f"the previous data could not be removed, delete it by hand: {OLD}")
 
 
 def fit_inputs(st, files):
@@ -231,11 +275,9 @@ def main(src, inv_dir=None, cells_dir=None):
           FROM y GROUP BY en, name, unit) GROUP BY en""").fetchall()
     el_info = {en: {"name": n, "unit": u} for en, n, u in meta_el}
 
-    if os.path.isdir(OUT):
-        for d in os.listdir(OUT):
-            p = os.path.join(OUT, d)
-            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
-    os.makedirs(OUT, exist_ok=True)
+    # the website's data isn't touched until the whole build is complete (publish)
+    clear(OUT)
+    os.makedirs(OUT)
 
     bridges_state = dict(con.execute("SELECT st, count(DISTINCT sn) FROM y GROUP BY st").fetchall())
     rows_year = {}
@@ -351,7 +393,8 @@ def main(src, inv_dir=None, cells_dir=None):
         shutil.rmtree(tmp, ignore_errors=True)
     total = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(OUT) for f in fs)
     nfiles = sum(len(fs) for _, _, fs in os.walk(OUT))
-    print(f"wrote {nfiles} files, {total/1e6:.1f} MB, to {os.path.normpath(OUT)} in {time.time()-t0:.0f}s")
+    publish()
+    print(f"wrote {nfiles} files, {total/1e6:.1f} MB, to {SITE} in {time.time()-t0:.0f}s")
 
 
 if __name__ == "__main__":

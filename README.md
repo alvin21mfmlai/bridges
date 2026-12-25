@@ -97,7 +97,7 @@ One file holds the following: (a) the page, (b) its styles and (c) the app scrip
 | Links | `writeHash()`, `route()` (selection ↔ URL) |
 | Data Insights | `periodData()`, `buildProfile()`, `renderProfile()`, `drawProfiles()`, `buildDist()`, `drawDist()` |
 | Deterioration Analytics | `renderBasicAnalytics()`, `buildWeibull()`, `drawWeibull()`, `buildMarkov()`, `drawMarkov()` |
-| Bridge Health | `loadHealth()`, `healthFor()`, `healthScores()`, `renderBridgeTab()`, `drawHealth()` |
+| Bridge Health | `loadHealth()`, `healthFor()`, `healthScores()`, `fairStart()`, `sameBridges()`, `renderBridgeTab()`, `drawHealth()` |
 | Forecast | `forecastFor()`, `renderForecast()`, `drawForecast()`, `drawBackcheck()` |
 | Health by age | `healthByAge()`, `drawAgeAvg()`, `drawAge3D()` |
 | Impact Analytics | `impactFor()`, `renderImpactEl()`, `drawImpactEl()`, `renderImpactBr()`, `drawImpactBr()` |
@@ -140,7 +140,7 @@ The column layout of each file is described at the top of the script that writes
 | --- | --- |
 | `fhwa_download.py` | Downloads the FHWA element data (XML) & inventory files (comma-delimited), per state & year |
 | `build_element_export.py` | Turns those files into the NBI element export (`<ST>/bridge_element_yearly.csv`) |
-| `prepare_nbi.py` | Reads the NBI element export & writes all of `public/data/` (calls the two scripts below) |
+| `prepare_nbi.py` | Reads the NBI element export & writes all of `public/data/` (calls `nbi_inventory.py`, `health.py`, `traffic.py` & `weather.py`) |
 | `nbi_inventory.py` | Reads the FHWA inventory files: positions (items 16 & 17), year built (27), deck area (49 × 52), traffic (29, 30, 109, 114 & 115) |
 | `health.py` | Works out each bridge's health score inputs for every data year |
 | `traffic.py` | Writes each bridge's traffic for every inventory year (ADTT = ADT × truck share ÷ 100 is worked out in the browser) |
@@ -171,6 +171,10 @@ python scripts/prepare_nbi.py path/to/summary_states_nbi_data.zip path/to/nbi_in
   Without it, there are no `weather.json` files.
 - Takes about 4–5 minutes and replaces all of `public/data/`. If it stops with "Out of Memory",
   raise the limit first (PowerShell: `$env:NBI_MEMORY_LIMIT = "6GB"`).
+- The new data is built in `.tmp/data_new` & moved to `public/data/` only when complete, hence a
+  stopped run leaves the website's data as it was.
+- If a file is in use (e.g. by Dropbox), the script waits & tries again for about 30 seconds. If it's
+  still in use, the message shows where the new data is, ready to be moved by hand.
 
 ### From the FHWA website (`fhwa_download.py` & `build_element_export.py`)
 
@@ -329,8 +333,11 @@ per 20-year age group (1–20 … 81–100). They are fitted such that the predi
    goes up.
 4. Keep each year to 10 years ahead, plus 20, 30, 40 & 50 years for the map's hover box.
 
-The "Check against past years" chart runs the same forecast from the period's first year, on the
-fixed set of bridges with scores in both the first and last year. `forecastFor()` builds the
+The "Check against past years" chart runs the same forecast from an earlier year, on the fixed set of
+bridges with scores in both that year and the period's last year. It starts from the first year holding
+at least 60% of the last year's bridges (`fairStart()`), hence a year with few bridges doesn't
+mislead (e.g. Minnesota 2016 holds 8%). The "Health score by data year" findings start from the same
+year, and also compare the same bridges like for like, since the bridges counted change every year. `forecastFor()` builds the
 forecast once per state & period and shares it between the Bridge Health tab and the map.
 
 **Impact Analytics (`impact.js`).** Do traffic or weather change deterioration? Bridges are compared
@@ -338,10 +345,15 @@ like with like (same state, period, element type & age), in three groups of one 
 
 | Factor | Value per bridge |
 | --- | --- |
-| Traffic (ADT) | Item 29, in the year compared |
-| Truck traffic (ADTT) | ADT × truck share (item 109) ÷ 100, only bridges with a truck share |
+| Traffic (ADT) | Item 29, in the year compared (else the latest year before it) |
+| Truck traffic (ADTT) | ADT × latest truck share recorded (item 109) ÷ 100, only bridges with a truck share above 0% |
 | Freeze-thaw cycles, cold days, precipitation, wet days (1 mm or more) | Long-term average at the bridge (`weather.json`) |
 
+- Traffic values cleaned in the browser (the data files keep the original values):
+  - A truck share of 0% counts as not recorded, hence the bridge's latest share above 0% is used.
+    Bridges with none are left out of the truck groups.
+  - An ADT above 400,000 & over 3 times the bridge's lowest ADT is treated as a typing error (e.g.
+    50,103 one year, then 501,030). The bridge's latest valid ADT is used.
 - Groups: low, medium & high = the bottom, middle & top third of the bridges compared, by the factor's
   value (cut at real values, hence equal values stay in one group).
 - Year compared: the period's last data year at bridge level, the record's own year at element type

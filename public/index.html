@@ -1997,7 +1997,7 @@ function impHelp(f, D, n, of) {
   const w = D.weather;
   const src = f.src === "traffic" ? `NBI item 29${f.key === "adtt" ? " × item 109 (truck share)" : ""}, in ${f.unit}.`
     : `Long-term average ${w.avg[0]}–${w.avg[1]} at the bridge, in ${f.unit}${f.key === "wet" ? " (days with 1 mm or more)" : f.key === "ft" ? " (days below & above 0 °C)" : f.key === "cold" ? " (days staying below 0 °C)" : ""}.`;
-  return `${f.name}: ${src} ${int(n)} of ${int(of)} bridges have a value.`;
+  return `${f.name}: ${src}${f.key === "adtt" ? " A truck share of 0% counts as not recorded." : ""} ${int(n)} of ${int(of)} bridges have a value.`;
 }
 // a factor whose data this state lacks falls back to the first one it has
 function impPick(D) {
@@ -2288,6 +2288,22 @@ const hsYears = () => {
   return stIdx.years.filter((y) => y >= s && y <= e && y >= hs.base && y - hs.base < hs.NY);
 };
 const hsKey = () => `${sel.st}|${sel.win}|${costVer}`;
+// first year to compare from, s to e: the first one holding at least FAIR_SHARE of the bridges scored in
+// year e. Earlier years hold too few of them (e.g. Minnesota 2016), hence not a fair start. null if e has none
+const FAIR_SHARE = 0.6;
+function fairStart(h, s, e) {
+  const has = (b, y) => h.S[b * h.NY + y - h.base] >= 0, y0 = Math.max(s, h.base), y1 = Math.min(e, h.base + h.NY - 1);
+  const pop = []; for (let b = 0; b < h.n; b++) if (has(b, y1)) pop.push(b);
+  if (!pop.length) return null;
+  for (let y = y0; y < y1; y++) if (pop.filter((b) => has(b, y)).length >= FAIR_SHARE * pop.length) return y;
+  return y1;
+}
+// average of the same bridges (scored in both years) in y0 & y1: { m, a, z }
+function sameBridges(h, y0, y1) {
+  let m = 0, a = 0, z = 0;
+  for (let b = 0; b < h.n; b++) { const u = h.S[b * h.NY + y0 - h.base], v = h.S[b * h.NY + y1 - h.base]; if (u >= 0 && v >= 0) { m++; a += u / 10; z += v / 10; } }
+  return { m, a: m ? a / m : null, z: m ? z / m : null };
+}
 // per data year: average & spread of every bridge with a score that year
 function healthStats() {
   if (hs.ver !== costVer) healthScores(hs);
@@ -2315,21 +2331,27 @@ async function renderBridgeTab() {
     hs = h; hsPick = null; $("#hsFindIn").value = ""; $("#hsFindOut").textContent = ""; $("#hsClear").hidden = true;
   }
   hsStats = healthStats();
-  const H = hsStats, D = H.D.filter((d) => d.n > 0), first = D[0], last = D[D.length - 1];
-  const ns = D.map((d) => d.n), lo = ns.length ? Math.min(...ns) : 0, hi = ns.length ? Math.max(...ns) : 0;
+  // averages are compared from the first year holding most of the last year's bridges (fairStart)
+  const H = hsStats, D0 = H.D.filter((d) => d.n > 0), last = D0[D0.length - 1], from = last ? fairStart(hs, H.years[0], last.y) : null;
+  const D = D0.filter((d) => d.y >= from), first = D[0], later = first && first !== D0[0];
+  const ns = D0.map((d) => d.n), lo = ns.length ? Math.min(...ns) : 0, hi = ns.length ? Math.max(...ns) : 0;
   $("#hsFacts").innerHTML = `<span><b>${lo === hi ? int(hi) : `${int(lo)} to ${int(hi)}`}</b> bridges a year</span>` +
-    (first ? `<span>Average <b>${f1(first.mean)} → ${f1(last.mean)}</b></span><span><b>${H.years[0]} to ${H.years[H.years.length - 1]}</b> data years</span>` : "");
+    (first ? `<span>Average <b>${first === last ? f1(last.mean) : `${f1(first.mean)} → ${f1(last.mean)}`}</b>${later ? ` (${first === last ? last.y : `${first.y} to ${last.y}`})` : ""}</span><span><b>${H.years[0]} to ${H.years[H.years.length - 1]}</b> data years</span>` : "");
   const fx = [];
   if (first && last && last !== first) {
     const d = last.mean - first.mean;
     fx.push(Math.abs(d) < 0.05 ? `The average health score stayed at about ${f1(last.mean)} from ${first.y} to ${last.y}.`
       : `The average health score ${d < 0 ? "fell" : "rose"} from ${f1(first.mean)} in ${first.y} to ${f1(last.mean)} in ${last.y}.`);
+    // the average above counts every bridge scored each year. The same bridges show the real change
+    const m = sameBridges(hs, first.y, last.y);
+    if (m.m >= FIND_MIN) fx.push(f1(m.a) === f1(m.z) ? `Like for like, the same ${int(m.m)} bridges stayed at about ${f1(m.z)}.`
+      : `Like for like, the same ${int(m.m)} bridges ${m.z < m.a ? "fell" : "rose"} from ${f1(m.a)} to ${f1(m.z)}.`);
     const lowest = D.reduce((a, c) => (c.mean < a.mean ? c : a));
     if (lowest !== last && lowest !== first) fx.push(`The lowest average was ${f1(lowest.mean)}, in ${lowest.y}.`);
   }
   if (last && last.n >= 30) fx.push(`In ${last.y}, the median score is ${f1(last.p50)} and the 5th percentile ${f1(last.p05)}.`);
-  setFindings("#hsFind", fx);
-  const note = H.thin.length ? `${yearList(H.thin.map((d) => d.y))} ${H.thin.length === 1 ? "has" : "have"} data for only ${H.thin.map((d) => int(d.n)).join(" and ")} ${esc(stIdx.name)} bridges, far fewer than the other years (about ${int(Math.round(H.mid / 1000) * 1000)}), so ${H.thin.length === 1 ? "its average is" : "their averages are"} less comparable.` : "";
+  setFindings("#hsFind", fx, later && first !== last ? `from ${first.y}, the first year with most of the ${last.y} bridges` : "");
+  const note = H.thin.length ? `${yearList(H.thin.map((d) => d.y))} ${H.thin.length === 1 ? "has" : "have"} data for only ${H.thin.map((d) => int(d.n)).join(" and ")} ${esc(stIdx.name)} bridges, far fewer than the other years (about ${int(Number(H.mid.toPrecision(2)))}), so ${H.thin.length === 1 ? "its average is" : "their averages are"} less comparable.` : "";
   $("#hsNote").hidden = !note; $("#hsNote").textContent = note;
   if (hsPick) hsPickMsg();
   if (tab === "bridge") drawHealth();
@@ -2471,7 +2493,7 @@ async function buildForecast(st, win, h, progress, s0) {
   // element types without a unit are left out of the health score, so here too
   // the main forecast also keeps 20, 30, 40 & 50 years, for the map's hover box
   const F = FC.start(h, e, true), todo = ens.filter((en) => h.units.indexOf(fit.unit[en]) >= 0);
-  // back-check: the same forecast from the period's first year s0, same records
+  // back-check: the same forecast from an earlier year s0 (fairStart), same records
   const B = s0 != null && s0 < e ? FC.start(h, s0) : null;
   let done = 0, next = 0;
   progress(`Loading the element records: 0 of ${todo.length} element types`);
@@ -2489,17 +2511,14 @@ async function buildForecast(st, win, h, progress, s0) {
 }
 /* The forecast for a state & period, built once & shared by section 2 and the map's hover box
    (either level). Stops if another state or period is chosen meanwhile. The back-check starts at the
-   period's first year with any bridges. */
+   first year holding most of the last year's bridges (fairStart). */
 function forecastFor(st, win) {
   const key = `${st}|${win}`;
   let p = fcCache.get(key);
   if (!p) {
     p = healthFor(st).then((h) => {
       const [s, e] = win.split("-").map(Number);
-      let s0 = null;
-      for (let y = Math.max(s, h.base); y <= Math.min(e, h.base + h.NY - 1) && s0 == null; y++) {
-        for (let b = 0; b < h.n; b++) if (h.S[b * h.NY + y - h.base] >= 0) { s0 = y; break; }
-      }
+      const s0 = fairStart(h, s, e);
       return buildForecast(st, win, h, (msg) => {
         if (`${sel.st}|${sel.win}` !== key) throw FC_STOP; // another state or period was chosen meanwhile
         if (fcKey() === key && sel.lvl === "bridge" && !fc) $("#fcFacts").innerHTML = `<span>${msg}…</span>`;
@@ -2560,7 +2579,7 @@ async function renderForecast() {
   fcPickMsg();
   if (tab === "bridge") drawForecast();
 }
-// back-check findings: predicted vs actual, same bridges, from the period's first year
+// back-check findings: predicted vs actual, same bridges, from the back-check's first year
 function backFindings(bk) {
   if (!bk) return [];
   const B = bk.D, a = B[0], z = B[B.length - 1], d = z.act - z.pred;
@@ -2667,7 +2686,7 @@ function drawForecast() {
   over.addEventListener("mouseleave", () => { guide.setAttribute("visibility", "hidden"); svg.querySelectorAll(".on").forEach((c) => c.classList.remove("on")); hideTip(); });
 }
 /* Back-check chart (under the forecast chart): one fixed set of bridges, those with a score in both
-   the period's first & last year (FC.backcheck). Their average predicted from the first year (no repairs)
+   the back-check's first year (fairStart) & the period's last year (FC.backcheck). Their average predicted from the first year (no repairs)
    vs their actual average each year. Own chart, since it follows other bridges than the average line
    above (every bridge with a score each year). */
 function drawBackcheck() {
@@ -2676,7 +2695,8 @@ function drawBackcheck() {
   if (card.hidden) { box.innerHTML = ""; $("#fcBkLegend").innerHTML = ""; return; }
   const B = bk.D, a = B[0], z = B[B.length - 1], y0 = a.y, y1 = z.y;
   $("#fcBkTitle").textContent = `Check against past years: the same ${int(bk.m)} bridges, ${y0} to ${y1}`;
-  $("#fcBkSub").textContent = `Their average predicted from ${y0} with no repairs, against their actual average.`;
+  $("#fcBkSub").innerHTML = `Their average predicted from ${y0} with no repairs, against their actual average.` +
+    (y0 > hsStats.years[0] ? `<br>Starts in ${y0}, the first year with most of the ${y1} bridges.` : "");
   $("#fcBkLegend").innerHTML = [`<span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#0a7f86" stroke-width="2.4"/><circle cx="14" cy="6" r="3.6" fill="#0a7f86"/></svg>Actual average</span>`,
     `<span><svg width="28" height="12" aria-hidden="true"><line x1="1" x2="27" y1="6" y2="6" stroke="#0a7f86" stroke-width="2.4" stroke-dasharray="7 5"/><circle cx="14" cy="6" r="3.4" fill="#fff" stroke="#0a7f86" stroke-width="2"/></svg>Predicted from ${y0}, no repairs</span>`,
     `<span><svg width="20" height="12" aria-hidden="true"><rect x="1" y="1" width="18" height="10" fill="#0a7f86" fill-opacity=".18"/></svg>Difference</span>`].join("");
