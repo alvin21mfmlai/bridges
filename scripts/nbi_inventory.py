@@ -354,7 +354,9 @@ def write_element_locations(con, out_dir, base_year, age_min, age_max, write_jso
       yy     y0·100 + y1, offsets from base (first & last year of the run)
       yb     year built (0 if unknown)
       q      element quantity in the element's unit, 3 significant figures
-      s1, s2, s3  CS1, CS2, CS3 share in 0.1% (CS4 = 1000 − the others)
+      s1, s2, s3  CS1, CS2, CS3 share in 0.1% (CS4 = 1000 − the others). The four rounded shares can add
+             up to 99.9% or 100.1%, so the difference goes to the largest of CS1–CS3. Hence CS4 is its
+             own rounded share, never a rounding leftover
       ex     exclusion: 0 none, 1 no quantity, 2 quantity check, 3 no deck area, 4 no age
     Age at a record year = year − year built. Ages outside age_min..age_max are left out as in the
     charts ("age out of range"), checked by the site itself.
@@ -362,8 +364,18 @@ def write_element_locations(con, out_dir, base_year, age_min, age_max, write_jso
     con.execute(f"""
         CREATE TABLE locrec AS
         WITH d AS (
-          SELECT st, en, sn, yr, tot, cs1, cs2, cs3, age, area, qc FROM y
+          SELECT st, en, sn, yr, tot, cs1, cs2, cs3, cs4, age, area, qc FROM y
           QUALIFY row_number() OVER (PARTITION BY st, en, sn, yr ORDER BY {tiebreak}) = 1),
+        r AS (
+          SELECT *, CASE WHEN tot > 0 THEN round(coalesce(cs1, 0) / tot * 1000)::INTEGER ELSE 0 END AS r1,
+            CASE WHEN tot > 0 THEN round(coalesce(cs2, 0) / tot * 1000)::INTEGER ELSE 0 END AS r2,
+            CASE WHEN tot > 0 THEN round(coalesce(cs3, 0) / tot * 1000)::INTEGER ELSE 0 END AS r3,
+            CASE WHEN tot > 0 THEN round(coalesce(cs4, 0) / tot * 1000)::INTEGER ELSE 0 END AS r4,
+            CASE WHEN cs1 >= cs2 AND cs1 >= cs3 THEN 1 WHEN cs2 >= cs3 THEN 2 ELSE 3 END AS top
+          FROM d),
+        t AS (
+          -- quantities that add up to the total: anything left over is rounding
+          SELECT *, CASE WHEN tot > 0 AND qc = 'ok' THEN 1000 - r1 - r2 - r3 - r4 ELSE 0 END AS gap FROM r),
         v AS (
           SELECT st, en, sn, yr,
             CASE WHEN tot IS NULL OR tot <= 0 THEN 1
@@ -372,10 +384,10 @@ def write_element_locations(con, out_dir, base_year, age_min, age_max, write_jso
                  WHEN age IS NULL THEN 4 ELSE 0 END AS ex,
             CASE WHEN age IS NULL THEN 0 ELSE yr - age END AS yb,
             CASE WHEN tot > 0 THEN round(tot)::BIGINT ELSE 0 END AS q,
-            CASE WHEN tot > 0 THEN round(coalesce(cs1, 0) / tot * 1000)::INTEGER ELSE 0 END AS s1,
-            CASE WHEN tot > 0 THEN round(coalesce(cs2, 0) / tot * 1000)::INTEGER ELSE 0 END AS s2,
-            CASE WHEN tot > 0 THEN round(coalesce(cs3, 0) / tot * 1000)::INTEGER ELSE 0 END AS s3
-          FROM d),
+            r1 + CASE WHEN top = 1 THEN gap ELSE 0 END AS s1,
+            r2 + CASE WHEN top = 2 THEN gap ELSE 0 END AS s2,
+            r3 + CASE WHEN top = 3 THEN gap ELSE 0 END AS s3
+          FROM t),
         f AS (
           SELECT *, CASE WHEN lag(yr) OVER w = yr - 1 AND lag(ex) OVER w = ex AND lag(yb) OVER w = yb
                           AND lag(q) OVER w = q AND lag(s1) OVER w = s1 AND lag(s2) OVER w = s2
